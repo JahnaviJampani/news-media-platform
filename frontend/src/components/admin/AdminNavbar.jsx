@@ -1,8 +1,16 @@
-
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { UserCircle, LogOut } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
 function AdminNavbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   return (
     <header className="admin-navbar">
 
@@ -15,13 +23,18 @@ function AdminNavbar() {
 
         <div className="admin-profile">
           <UserCircle size={23} />
-          <span>Administrator</span>
+          <span>{user?.name || 'Administrator'}</span>
         </div>
 
-        <Link to="/login" className="admin-logout">
+        <button
+          type="button"
+          className="admin-logout"
+          style={{ border: 'none', background: 'transparent' }}
+          onClick={handleLogout}
+        >
           <LogOut size={18} />
           <span>Logout</span>
-        </Link>
+        </button>
 
       </div>
 

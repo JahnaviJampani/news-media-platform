@@ -1,8 +1,17 @@
-
 import api from './api';
+
+const getCategories = async () => {
+  const response = await api.get('/articles/categories');
+  return response.data;
+};
 
 const getAllArticles = async (params = {}) => {
   const response = await api.get('/articles', { params });
+  return response.data;
+};
+
+const getAdminArticles = async (params = {}) => {
+  const response = await api.get('/articles/admin/all', { params });
   return response.data;
 };
 
@@ -21,16 +30,24 @@ const updateArticle = async (id, articleData) => {
   return response.data;
 };
 
+const publishArticle = async (id, status) => {
+  const response = await api.patch(`/articles/${id}/publish`, { status });
+  return response.data;
+};
+
 const deleteArticle = async (id) => {
   const response = await api.delete(`/articles/${id}`);
   return response.data;
 };
 
 const articleService = {
+  getCategories,
   getAllArticles,
+  getAdminArticles,
   getArticleById,
   createArticle,
   updateArticle,
+  publishArticle,
   deleteArticle,
 };
 

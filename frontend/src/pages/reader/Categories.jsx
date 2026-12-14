@@ -1,22 +1,28 @@
-
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import CategoryBar from '../../components/reader/CategoryBar';
+import NewsFeed from '../../components/reader/NewsFeed';
+import Loader from '../../components/common/Loader';
+import articleService from '../../services/articleService';
 
 const categories = [
   {
     name: 'World',
-    description: 'International events, global affairs and developments from around the world.',
+    description:
+      'International events, global affairs and developments from around the world.',
     icon: '🌍',
   },
   {
     name: 'India',
-    description: 'National news, government updates and important stories from India.',
+    description:
+      'National news, government updates and important stories from India.',
     icon: '🇮🇳',
   },
   {
     name: 'Politics',
-    description: 'Political developments, policies, elections and public affairs.',
+    description:
+      'Political developments, policies, elections and public affairs.',
     icon: '🏛️',
   },
   {
@@ -26,22 +32,26 @@ const categories = [
   },
   {
     name: 'Technology',
-    description: 'Technology, artificial intelligence, digital innovation and gadgets.',
+    description:
+      'Technology, artificial intelligence, digital innovation and gadgets.',
     icon: '💻',
   },
   {
     name: 'Science',
-    description: 'Scientific discoveries, research, space and the natural world.',
+    description:
+      'Scientific discoveries, research, space and the natural world.',
     icon: '🔬',
   },
   {
     name: 'Sports',
-    description: 'Sports news, tournaments, athletes and major sporting events.',
+    description:
+      'Sports news, tournaments, athletes and major sporting events.',
     icon: '🏆',
   },
   {
     name: 'Entertainment',
-    description: 'Cinema, television, music, celebrities and popular culture.',
+    description:
+      'Cinema, television, music, celebrities and popular culture.',
     icon: '🎬',
   },
   {
@@ -54,6 +64,44 @@ const categories = [
 function Categories() {
   const [searchParams] = useSearchParams();
   const selectedCategory = searchParams.get('category');
+
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!selectedCategory) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadCategoryArticles = async () => {
+      setLoading(true);
+      try {
+        const data = await articleService.getAllArticles({
+          category: selectedCategory,
+          limit: 20,
+        });
+        if (isMounted) {
+          setArticles(data.articles || []);
+        }
+      } catch {
+        if (isMounted) {
+          setArticles([]);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadCategoryArticles();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedCategory]);
 
   return (
     <div className="categories-page">
@@ -70,9 +118,20 @@ function Categories() {
         </section>
 
         {selectedCategory && (
-          <div className="selected-category">
-            Showing category: <strong>{selectedCategory}</strong>
-          </div>
+          <>
+            <div className="selected-category">
+              Showing category: <strong>{selectedCategory}</strong>
+            </div>
+
+            {loading ? (
+              <Loader message={`Loading ${selectedCategory} articles...`} />
+            ) : (
+              <NewsFeed
+                articles={articles}
+                title={`${selectedCategory} News`}
+              />
+            )}
+          </>
         )}
 
         <section className="categories-grid">
@@ -92,9 +151,7 @@ function Categories() {
               <h2>{category.name}</h2>
               <p>{category.description}</p>
 
-              <span className="category-explore">
-                Explore category
-              </span>
+              <span className="category-explore">Explore category</span>
             </Link>
           ))}
         </section>

@@ -1,5 +1,4 @@
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
@@ -7,57 +6,58 @@ import {
   Edit,
   Trash2,
   Eye,
-  Filter
+  Filter,
 } from 'lucide-react';
+import Loader from '../../components/common/Loader';
+import articleService from '../../services/articleService';
 
-const initialArticles = [
-  {
-    id: '1',
-    title: 'The Future of Digital Innovation',
-    category: 'Technology',
-    author: 'Technology Desk',
-    status: 'Published',
-    date: '14 Dec 2026'
-  },
-  {
-    id: '2',
-    title: 'Understanding the Global Economy',
-    category: 'Business',
-    author: 'Business Desk',
-    status: 'Draft',
-    date: '13 Dec 2026'
-  },
-  {
-    id: '3',
-    title: 'New Developments in Scientific Research',
-    category: 'Science',
-    author: 'Science Desk',
-    status: 'Published',
-    date: '12 Dec 2026'
-  },
-  {
-    id: '4',
-    title: 'The Changing World of Sports',
-    category: 'Sports',
-    author: 'Sports Desk',
-    status: 'Draft',
-    date: '11 Dec 2026'
-  },
-  {
-    id: '5',
-    title: 'Digital Services and Their Impact on India',
-    category: 'India',
-    author: 'India Desk',
-    status: 'Published',
-    date: '10 Dec 2026'
-  }
-];
+function formatShortDate(dateValue) {
+  if (!dateValue) return '—';
+  return new Date(dateValue).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 function ManageArticles() {
-  const [articles, setArticles] = useState(initialArticles);
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadArticles = async () => {
+      try {
+        setLoading(true);
+        setError('');
+        const data = await articleService.getAdminArticles({ limit: 50 });
+        if (isMounted) {
+          setArticles(data.articles || []);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(
+            err.response?.data?.message || 'Unable to load articles.'
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadArticles();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const filteredArticles = articles.filter((article) => {
     const matchesSearch = article.title
@@ -65,31 +65,55 @@ function ManageArticles() {
       .includes(searchTerm.toLowerCase());
 
     const matchesCategory =
-      categoryFilter === 'All' ||
-      article.category === categoryFilter;
+      categoryFilter === 'All' || article.category === categoryFilter;
 
     const matchesStatus =
-      statusFilter === 'All' ||
-      article.status === statusFilter;
+      statusFilter === 'All' || article.status === statusFilter;
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
-  const handleDelete = (id) => {
+  const handleTogglePublish = async (article) => {
+    const articleId = article._id || article.id;
+    const nextStatus =
+      article.status === 'Published' ? 'Draft' : 'Published';
+
+    try {
+      const data = await articleService.publishArticle(articleId, nextStatus);
+      const updated = data.article || data;
+      setArticles((previousArticles) =>
+        previousArticles.map((item) =>
+          (item._id || item.id) === articleId ? updated : item
+        )
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Unable to update publication status.'
+      );
+    }
+  };
+
+  const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this article?'
     );
 
-    if (confirmDelete) {
+    if (!confirmDelete) return;
+
+    try {
+      await articleService.deleteArticle(id);
       setArticles((previousArticles) =>
-        previousArticles.filter((article) => article.id !== id)
+        previousArticles.filter(
+          (article) => (article._id || article.id) !== id
+        )
       );
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to delete article.');
     }
   };
 
   return (
     <div className="manage-articles-page">
-
       <div className="manage-articles-heading">
         <div>
           <span className="dashboard-eyebrow">CONTENT MANAGEMENT</span>
@@ -97,165 +121,183 @@ function ManageArticles() {
           <p>View, search, edit and manage your news articles.</p>
         </div>
 
-        <Link
-          to="/admin/create"
-          className="dashboard-create-button"
-        >
+        <Link to="/admin/create" className="dashboard-create-button">
           <Plus size={18} />
           Create Article
         </Link>
       </div>
 
-      <div className="articles-overview">
-        <div>
-          <span>Total Articles</span>
-          <h2>{articles.length}</h2>
-        </div>
+      {error && <p className="auth-error">{error}</p>}
 
-        <div>
-          <span>Published</span>
-          <h2>
-            {articles.filter((article) => article.status === 'Published').length}
-          </h2>
-        </div>
+      {loading ? (
+        <Loader message="Loading articles..." />
+      ) : (
+        <>
+          <div className="articles-overview">
+            <div>
+              <span>Total Articles</span>
+              <h2>{articles.length}</h2>
+            </div>
 
-        <div>
-          <span>Drafts</span>
-          <h2>
-            {articles.filter((article) => article.status === 'Draft').length}
-          </h2>
-        </div>
-      </div>
+            <div>
+              <span>Published</span>
+              <h2>
+                {
+                  articles.filter((article) => article.status === 'Published')
+                    .length
+                }
+              </h2>
+            </div>
 
-      <section className="articles-management-panel">
-
-        <div className="articles-panel-heading">
-          <div>
-            <h2>All Articles</h2>
-            <p>Manage your platform's published and unpublished content.</p>
-          </div>
-          <span>{filteredArticles.length} Results</span>
-        </div>
-
-        <div className="articles-filters">
-
-          <div className="articles-search">
-            <Search size={19} />
-            <input
-              type="text"
-              placeholder="Search article titles..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-            />
+            <div>
+              <span>Drafts</span>
+              <h2>
+                {
+                  articles.filter((article) => article.status === 'Draft')
+                    .length
+                }
+              </h2>
+            </div>
           </div>
 
-          <div className="articles-filter-select">
-            <Filter size={17} />
-            <select
-              value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value)}
-              aria-label="Filter by category"
-            >
-              <option value="All">All Categories</option>
-              <option value="World">World</option>
-              <option value="India">India</option>
-              <option value="Politics">Politics</option>
-              <option value="Business">Business</option>
-              <option value="Technology">Technology</option>
-              <option value="Science">Science</option>
-              <option value="Sports">Sports</option>
-              <option value="Entertainment">Entertainment</option>
-              <option value="Health">Health</option>
-            </select>
-          </div>
+          <section className="articles-management-panel">
+            <div className="articles-panel-heading">
+              <div>
+                <h2>All Articles</h2>
+                <p>Manage your platform's published and unpublished content.</p>
+              </div>
+              <span>{filteredArticles.length} Results</span>
+            </div>
 
-          <select
-            className="articles-status-filter"
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            aria-label="Filter by publication status"
-          >
-            <option value="All">All Statuses</option>
-            <option value="Published">Published</option>
-            <option value="Draft">Draft</option>
-          </select>
+            <div className="articles-filters">
+              <div className="articles-search">
+                <Search size={19} />
+                <input
+                  type="text"
+                  placeholder="Search article titles..."
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                />
+              </div>
 
-        </div>
+              <div className="articles-filter-select">
+                <Filter size={17} />
+                <select
+                  value={categoryFilter}
+                  onChange={(event) => setCategoryFilter(event.target.value)}
+                  aria-label="Filter by category"
+                >
+                  <option value="All">All Categories</option>
+                  <option value="World">World</option>
+                  <option value="India">India</option>
+                  <option value="Politics">Politics</option>
+                  <option value="Business">Business</option>
+                  <option value="Technology">Technology</option>
+                  <option value="Science">Science</option>
+                  <option value="Sports">Sports</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Health">Health</option>
+                </select>
+              </div>
 
-        <div className="articles-table-wrapper">
-          <table className="articles-table">
-            <thead>
-              <tr>
-                <th>Article</th>
-                <th>Category</th>
-                <th>Author</th>
-                <th>Status</th>
-                <th>Date</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+              <select
+                className="articles-status-filter"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                aria-label="Filter by publication status"
+              >
+                <option value="All">All Statuses</option>
+                <option value="Published">Published</option>
+                <option value="Draft">Draft</option>
+              </select>
+            </div>
 
-            <tbody>
-              {filteredArticles.length > 0 ? (
-                filteredArticles.map((article) => (
-                  <tr key={article.id}>
-                    <td className="articles-table-title">
-                      {article.title}
-                    </td>
-
-                    <td>{article.category}</td>
-                    <td>{article.author}</td>
-
-                    <td>
-                      <span
-                        className={`article-status ${
-                          article.status === 'Published'
-                            ? 'published'
-                            : 'draft'
-                        }`}
-                      >
-                        {article.status}
-                      </span>
-                    </td>
-
-                    <td>{article.date}</td>
-
-                    <td>
-                      <div className="article-action-buttons">
-                        <Link
-                          to={`/admin/edit/${article.id}`}
-                          className="article-action edit"
-                          title="Edit article"
-                        >
-                          <Edit size={17} />
-                        </Link>
-
-                        <button
-                          type="button"
-                          className="article-action delete"
-                          title="Delete article"
-                          onClick={() => handleDelete(article.id)}
-                        >
-                          <Trash2 size={17} />
-                        </button>
-                      </div>
-                    </td>
+            <div className="articles-table-wrapper">
+              <table className="articles-table">
+                <thead>
+                  <tr>
+                    <th>Article</th>
+                    <th>Category</th>
+                    <th>Author</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Actions</th>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="6" className="articles-no-results">
-                    <Eye size={25} />
-                    <p>No articles found.</p>
-                    <span>Try changing your search or filters.</span>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
 
-      </section>
+                <tbody>
+                  {filteredArticles.length > 0 ? (
+                    filteredArticles.map((article) => {
+                      const articleId = article._id || article.id;
+                      return (
+                        <tr key={articleId}>
+                          <td className="articles-table-title">
+                            {article.title}
+                          </td>
+
+                          <td>{article.category}</td>
+                          <td>{article.author}</td>
+
+                          <td>
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePublish(article)}
+                              title="Click to toggle Published / Draft"
+                              className={`article-status ${
+                                article.status === 'Published'
+                                  ? 'published'
+                                  : 'draft'
+                              }`}
+                              style={{ border: 'none' }}
+                            >
+                              {article.status}
+                            </button>
+                          </td>
+
+                          <td>
+                            {formatShortDate(
+                              article.publishedAt || article.createdAt
+                            )}
+                          </td>
+
+                          <td>
+                            <div className="article-action-buttons">
+                              <Link
+                                to={`/admin/edit/${articleId}`}
+                                className="article-action edit"
+                                title="Edit article"
+                              >
+                                <Edit size={17} />
+                              </Link>
+
+                              <button
+                                type="button"
+                                className="article-action delete"
+                                title="Delete article"
+                                onClick={() => handleDelete(articleId)}
+                              >
+                                <Trash2 size={17} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan="6" className="articles-no-results">
+                        <Eye size={25} />
+                        <p>No articles found.</p>
+                        <span>Try changing your search or filters.</span>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

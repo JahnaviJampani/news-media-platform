@@ -1,21 +1,30 @@
-
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import NewsForm from '../../components/admin/NewsForm';
+import articleService from '../../services/articleService';
 
 function CreateArticle() {
   const navigate = useNavigate();
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  const handleCreateArticle = (articleData) => {
-    console.log('Article details:', articleData);
+  const handleCreateArticle = async (articleData) => {
+    setError('');
+    setMessage('');
 
-    setMessage(
-      articleData.status === 'Published'
-        ? 'Article is ready to be published.'
-        : 'Article draft is ready to be saved.'
-    );
+    try {
+      const data = await articleService.createArticle(articleData);
+      setMessage(
+        data.message ||
+          (articleData.status === 'Published'
+            ? 'Article published successfully.'
+            : 'Article draft created successfully.')
+      );
+      navigate('/admin/articles');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to save article.');
+    }
   };
 
   return (
@@ -37,11 +46,8 @@ function CreateArticle() {
         </div>
       </div>
 
-      {message && (
-        <div className="create-article-message">
-          {message}
-        </div>
-      )}
+      {message && <div className="create-article-message">{message}</div>}
+      {error && <p className="auth-error">{error}</p>}
 
       <NewsForm onSubmit={handleCreateArticle} />
     </div>

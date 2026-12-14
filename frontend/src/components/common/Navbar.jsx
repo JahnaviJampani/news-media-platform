@@ -1,10 +1,18 @@
-
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Newspaper, Menu } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    setMenuOpen(false);
+    navigate('/');
+  };
 
   return (
     <header className="navbar">
@@ -27,12 +35,29 @@ function Navbar() {
           <NavLink to="/search" onClick={() => setMenuOpen(false)}>
             Search
           </NavLink>
+
+          {user?.role === 'admin' && (
+            <NavLink to="/admin/dashboard" onClick={() => setMenuOpen(false)}>
+              Admin
+            </NavLink>
+          )}
         </nav>
 
         <div className="navbar-actions">
-          <Link to="/login" className="navbar-login">
-            Login
-          </Link>
+          {user ? (
+            <button
+              type="button"
+              className="navbar-login"
+              style={{ border: 'none' }}
+              onClick={handleLogout}
+            >
+              Logout
+            </button>
+          ) : (
+            <Link to="/login" className="navbar-login">
+              Login
+            </Link>
+          )}
         </div>
 
         <button

@@ -1,16 +1,35 @@
-
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Newspaper, LockKeyhole, Mail } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import authService from '../../services/authService';
 
 function Login() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    // Backend authentication will be connected later.
+    setError('');
+    setSubmitting(true);
+
+    try {
+      const data = await authService.login({ email, password });
+      login(data.user, data.token);
+      navigate(data.user?.role === 'admin' ? '/admin/dashboard' : '/');
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Unable to sign in. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -35,7 +54,10 @@ function Login() {
               type="email"
               placeholder="Enter your email address"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setError('');
+              }}
               autoComplete="email"
               required
             />
@@ -49,7 +71,10 @@ function Login() {
               type={showPassword ? 'text' : 'password'}
               placeholder="Enter your password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError('');
+              }}
               autoComplete="current-password"
               required
             />
@@ -63,8 +88,10 @@ function Login() {
             </button>
           </div>
 
-          <button type="submit" className="auth-submit">
-            Sign In
+          {error && <p className="auth-error">{error}</p>}
+
+          <button type="submit" className="auth-submit" disabled={submitting}>
+            {submitting ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
 

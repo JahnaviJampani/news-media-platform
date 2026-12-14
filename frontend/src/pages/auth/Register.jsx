@@ -1,9 +1,13 @@
-
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Newspaper, User, Mail, LockKeyhole } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import authService from '../../services/authService';
 
 function Register() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -13,6 +17,7 @@ function Register() {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -25,7 +30,7 @@ function Register() {
     setError('');
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (formData.password !== formData.confirmPassword) {
@@ -38,7 +43,25 @@ function Register() {
       return;
     }
 
-    // Backend registration will be connected later.
+    setSubmitting(true);
+    setError('');
+
+    try {
+      const data = await authService.register({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+      });
+      login(data.user, data.token);
+      navigate('/');
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          'Unable to create account. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -136,8 +159,8 @@ function Register() {
 
           {error && <p className="auth-error">{error}</p>}
 
-          <button type="submit" className="auth-submit">
-            Create Account
+          <button type="submit" className="auth-submit" disabled={submitting}>
+            {submitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
 
