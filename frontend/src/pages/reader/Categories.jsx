@@ -1,0 +1,106 @@
+
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import CategoryBar from '../../components/reader/CategoryBar';
+
+const categories = [
+  {
+    name: 'World',
+    description: 'International events, global affairs and developments from around the world.',
+    icon: '🌍',
+  },
+  {
+    name: 'India',
+    description: 'National news, government updates and important stories from India.',
+    icon: '🇮🇳',
+  },
+  {
+    name: 'Politics',
+    description: 'Political developments, policies, elections and public affairs.',
+    icon: '🏛️',
+  },
+  {
+    name: 'Business',
+    description: 'Markets, companies, finance, economy and business trends.',
+    icon: '📈',
+  },
+  {
+    name: 'Technology',
+    description: 'Technology, artificial intelligence, digital innovation and gadgets.',
+    icon: '💻',
+  },
+  {
+    name: 'Science',
+    description: 'Scientific discoveries, research, space and the natural world.',
+    icon: '🔬',
+  },
+  {
+    name: 'Sports',
+    description: 'Sports news, tournaments, athletes and major sporting events.',
+    icon: '🏆',
+  },
+  {
+    name: 'Entertainment',
+    description: 'Cinema, television, music, celebrities and popular culture.',
+    icon: '🎬',
+  },
+  {
+    name: 'Health',
+    description: 'Healthcare, wellness, medical research and healthy living.',
+    icon: '❤️',
+  },
+];
+
+function Categories() {
+  const [searchParams] = useSearchParams();
+  const selectedCategory = searchParams.get('category');
+
+  return (
+    <div className="categories-page">
+      <CategoryBar />
+
+      <div className="container">
+        <section className="categories-header">
+          <span className="categories-eyebrow">EXPLORE NEWS</span>
+          <h1>News Categories</h1>
+          <p>
+            Explore stories that matter to you. Choose a category to discover
+            news, insights and updates from across the world.
+          </p>
+        </section>
+
+        {selectedCategory && (
+          <div className="selected-category">
+            Showing category: <strong>{selectedCategory}</strong>
+          </div>
+        )}
+
+        <section className="categories-grid">
+          {categories.map((category) => (
+            <Link
+              to={`/categories?category=${encodeURIComponent(category.name)}`}
+              className={`category-card ${
+                selectedCategory === category.name ? 'selected' : ''
+              }`}
+              key={category.name}
+            >
+              <div className="category-card-top">
+                <span className="category-card-icon">{category.icon}</span>
+                <ArrowRight size={19} />
+              </div>
+
+              <h2>{category.name}</h2>
+              <p>{category.description}</p>
+
+              <span className="category-explore">
+                Explore category
+              </span>
+            </Link>
+          ))}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default Categories;
