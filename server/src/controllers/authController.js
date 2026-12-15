@@ -7,6 +7,8 @@ import {
 } from '../data/userRepository.js';
 import { getJwtSecret } from '../middleware/authMiddleware.js';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function getCookieOptions() {
   const isProd = process.env.NODE_ENV === 'production';
   return {
@@ -25,23 +27,39 @@ function signToken(user) {
   );
 }
 
+function sendAuthResponse(res, statusCode, message, user) {
+  const token = signToken(user);
+  res.cookie('token', token, getCookieOptions());
+
+  return res.status(statusCode).json({
+    message,
+    token,
+    user: sanitizeUser(user),
+  });
+}
+
 export async function register(req, res, next) {
   try {
     const { name, email, password } = req.body || {};
+    const trimmedName = String(name || '').trim();
+    const trimmedEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
 
-    if (!name || !String(name).trim()) {
-      return res.status(400).json({ message: 'Full name is required.' });
+    if (trimmedName.length < 2 || trimmedName.length > 100) {
+      return res.status(400).json({
+        message: 'Full name must be between 2 and 100 characters.',
+      });
     }
-    if (!email || !String(email).includes('@')) {
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
       return res.status(400).json({ message: 'A valid email is required.' });
     }
-    if (!password || String(password).length < 6) {
-      return res
-        .status(400)
-        .json({ message: 'Password must be at least 6 characters.' });
+    if (rawPassword.length < 6 || rawPassword.length > 128) {
+      return res.status(400).json({
+        message: 'Password must be between 6 and 128 characters.',
+      });
     }
 
-    const existingUser = await findUserByEmail(email);
+    const existingUser = await findUserByEmail(trimmedEmail);
     if (existingUser) {
       return res
         .status(409)
@@ -49,20 +67,13 @@ export async function register(req, res, next) {
     }
 
     const user = await createUser({
-      name: String(name),
-      email: String(email),
-      password: String(password),
+      name: trimmedName,
+      email: trimmedEmail,
+      password: rawPassword,
       role: 'user',
     });
 
-    const token = signToken(user);
-    res.cookie('token', token, getCookieOptions());
-
-    return res.status(201).json({
-      message: 'Account registered successfully.',
-      token,
-      user: sanitizeUser(user),
-    });
+    return sendAuthResponse(res, 201, 'Account registered successfully.', user);
   } catch (error) {
     return next(error);
   }
@@ -71,31 +82,26 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
   try {
     const { email, password } = req.body || {};
+    const trimmedEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
 
-    if (!email || !password) {
+    if (!EMAIL_REGEX.test(trimmedEmail) || !rawPassword) {
       return res
         .status(400)
-        .json({ message: 'Email and password are required.' });
+        .json({ message: 'Valid email and password are required.' });
     }
 
-    const user = await findUserByEmail(String(email));
+    const user = await findUserByEmail(trimmedEmail);
     if (!user) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    const isMatch = await bcrypt.compare(String(password), user.passwordHash);
+    const isMatch = await bcrypt.compare(rawPassword, user.passwordHash);
     if (!isMatch) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    const token = signToken(user);
-    res.cookie('token', token, getCookieOptions());
-
-    return res.status(200).json({
-      message: 'Login successful.',
-      token,
-      user: sanitizeUser(user),
-    });
+    return sendAuthResponse(res, 200, 'Login successful.', user);
   } catch (error) {
     return next(error);
   }
@@ -110,4 +116,3 @@ export async function logout(_req, res) {
 export async function getMe(req, res) {
   return res.status(200).json({ user: req.user });
 }
-

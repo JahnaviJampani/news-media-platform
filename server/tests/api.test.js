@@ -266,5 +266,84 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     });
     await assert.rejects(invalidArticle.validate());
   });
+
+  it('enforces input validation, security headers, and malformed JSON handling', async () => {
+    const health = await request('/health');
+    assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(health.headers.get('x-frame-options'), 'DENY');
+    assert.equal(health.headers.get('x-powered-by'), null);
+
+    const badEmail = await request('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Valid Name',
+        email: 'not-an-email',
+        password: 'Password123',
+      }),
+    });
+    assert.equal(badEmail.status, 400);
+
+    const badJson = await request('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{invalid-json',
+    });
+    assert.equal(badJson.status, 400);
+    assert.equal(badJson.data.message, 'Invalid JSON payload.');
+
+    const adminLogin = await request('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'admin@newsmedia.com',
+        password: 'Admin@1234',
+      }),
+    });
+    const adminHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminLogin.data.token}`,
+    };
+
+    const badImage = await request('/articles', {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({
+        title: 'Bad Image URL',
+        summary: 'Summary',
+        content: 'Body content',
+        category: 'Technology',
+        imageUrl: 'javascript:alert(1)',
+      }),
+    });
+    assert.equal(badImage.status, 400);
+
+    const longTitle = await request('/articles', {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({
+        title: 'A'.repeat(151),
+        summary: 'Summary',
+        content: 'Body content',
+        category: 'Technology',
+      }),
+    });
+    assert.equal(longTitle.status, 400);
+
+    const emptyTitleUpdate = await request('/articles/article-1', {
+      method: 'PUT',
+      headers: adminHeaders,
+      body: JSON.stringify({ title: '   ' }),
+    });
+    assert.equal(emptyTitleUpdate.status, 400);
+
+    const viewOverrideAttempt = await request('/articles/article-1', {
+      method: 'PUT',
+      headers: adminHeaders,
+      body: JSON.stringify({ views: 999999 }),
+    });
+    assert.equal(viewOverrideAttempt.status, 200);
+    assert.equal(viewOverrideAttempt.data.article.views, 1420);
+  });
 });
 

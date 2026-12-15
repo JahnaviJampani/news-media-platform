@@ -22,6 +22,89 @@ function findMatchingCategory(category) {
   return CATEGORIES.find((item) => item.toLowerCase() === lower) || null;
 }
 
+function isValidHttpUrl(value) {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function validateArticlePayload(body = {}, { partial = false } = {}) {
+  const data = {};
+
+  if (!partial || body.title !== undefined) {
+    const title = String(body.title ?? '').trim();
+    if (!title) return { error: 'Article title is required.' };
+    if (title.length > 150) {
+      return { error: 'Title cannot exceed 150 characters.' };
+    }
+    data.title = title;
+  }
+
+  if (!partial || body.summary !== undefined) {
+    const summary = String(body.summary ?? '').trim();
+    if (!summary) return { error: 'Article summary is required.' };
+    if (summary.length > 300) {
+      return { error: 'Summary cannot exceed 300 characters.' };
+    }
+    data.summary = summary;
+  }
+
+  if (!partial || body.content !== undefined) {
+    const content = String(body.content ?? '').trim();
+    if (!content) return { error: 'Article content is required.' };
+    data.content = content;
+  }
+
+  if (!partial || body.category !== undefined) {
+    const matchedCategory = findMatchingCategory(body.category);
+    if (!matchedCategory) {
+      return {
+        error: `Category must be one of: ${CATEGORIES.join(', ')}.`,
+      };
+    }
+    data.category = matchedCategory;
+  }
+
+  if (body.status !== undefined) {
+    const normalizedStatus = normalizeStatus(body.status);
+    if (!normalizedStatus) {
+      return { error: 'Status must be Draft or Published.' };
+    }
+    data.status = normalizedStatus;
+  } else if (!partial) {
+    data.status = 'Draft';
+  }
+
+  if (body.imageUrl !== undefined) {
+    if (!isValidHttpUrl(body.imageUrl)) {
+      return { error: 'Image URL must be a valid http or https URL.' };
+    }
+    data.imageUrl = String(body.imageUrl).trim();
+  }
+
+  if (body.author !== undefined) {
+    const author = String(body.author).trim();
+    if (author) data.author = author;
+  }
+
+  if (body.tags !== undefined) data.tags = body.tags;
+  if (body.isFeatured !== undefined) data.isFeatured = Boolean(body.isFeatured);
+  if (body.readTime !== undefined) {
+    const readTime = Number(body.readTime);
+    if (!Number.isFinite(readTime) || readTime < 1) {
+      return { error: 'Read time must be a positive number.' };
+    }
+    data.readTime = Math.round(readTime);
+  }
+
+  return { data };
+}
+
 function toFeedSummary(article) {
   const { content: _content, ...summaryFields } = article;
   return summaryFields;
@@ -68,7 +151,8 @@ export async function getArticleByIdOrSlug(req, res, next) {
     }
 
     if (article.status === 'Published') {
-      await incrementArticleViews(article.id);
+      const updated = await incrementArticleViews(article.id);
+      return res.status(200).json({ article: updated || article });
     }
 
     return res.status(200).json({ article });
@@ -102,55 +186,17 @@ export async function getAdminArticles(req, res, next) {
 
 export async function createArticle(req, res, next) {
   try {
-    const {
-      title,
-      summary,
-      content,
-      category,
-      imageUrl,
-      author,
-      tags,
-      status,
-      isFeatured,
-      readTime,
-    } = req.body || {};
-
-    if (!title || !String(title).trim()) {
-      return res.status(400).json({ message: 'Article title is required.' });
-    }
-    if (!summary || !String(summary).trim()) {
-      return res.status(400).json({ message: 'Article summary is required.' });
-    }
-    if (!content || !String(content).trim()) {
-      return res.status(400).json({ message: 'Article content is required.' });
-    }
-
-    const matchedCategory = findMatchingCategory(category);
-    if (!matchedCategory) {
-      return res.status(400).json({
-        message: `Category must be one of: ${CATEGORIES.join(', ')}.`,
-      });
-    }
-
-    const normalizedStatus = status ? normalizeStatus(status) : 'Draft';
-    if (!normalizedStatus) {
-      return res
-        .status(400)
-        .json({ message: 'Status must be Draft or Published.' });
+    const { data, error } = validateArticlePayload(req.body, {
+      partial: false,
+    });
+    if (error) {
+      return res.status(400).json({ message: error });
     }
 
     const article = await createArticleRecord({
-      title: String(title),
-      summary: String(summary),
-      content: String(content),
-      category: matchedCategory,
-      imageUrl,
-      author: author || req.user?.name,
+      ...data,
+      author: data.author || req.user?.name,
       authorId: req.user?.id,
-      tags,
-      status: normalizedStatus,
-      isFeatured,
-      readTime,
     });
 
     return res.status(201).json({
@@ -160,37 +206,22 @@ export async function createArticle(req, res, next) {
           : 'Article draft created successfully.',
       article,
     });
-  } catch (error) {
-    return next(error);
+  } catch (err) {
+    return next(err);
   }
 }
 
 export async function updateArticle(req, res, next) {
   try {
     const { id } = req.params;
-    const payload = { ...(req.body || {}) };
-
-    if (payload.category !== undefined) {
-      const matchedCategory = findMatchingCategory(payload.category);
-      if (!matchedCategory) {
-        return res.status(400).json({
-          message: `Category must be one of: ${CATEGORIES.join(', ')}.`,
-        });
-      }
-      payload.category = matchedCategory;
+    const { data, error } = validateArticlePayload(req.body, {
+      partial: true,
+    });
+    if (error) {
+      return res.status(400).json({ message: error });
     }
 
-    if (payload.status !== undefined) {
-      const normalizedStatus = normalizeStatus(payload.status);
-      if (!normalizedStatus) {
-        return res
-          .status(400)
-          .json({ message: 'Status must be Draft or Published.' });
-      }
-      payload.status = normalizedStatus;
-    }
-
-    const updated = await updateArticleRecord(id, payload);
+    const updated = await updateArticleRecord(id, data);
     if (!updated) {
       return res.status(404).json({ message: 'Article not found.' });
     }
@@ -199,8 +230,8 @@ export async function updateArticle(req, res, next) {
       message: 'Article updated successfully.',
       article: updated,
     });
-  } catch (error) {
-    return next(error);
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -251,4 +282,3 @@ export async function deleteArticle(req, res, next) {
     return next(error);
   }
 }
-
