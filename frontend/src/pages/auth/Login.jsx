@@ -42,7 +42,10 @@ function Login() {
 
         <div className="auth-heading">
           <h1>Welcome Back</h1>
-          <p>Sign in to continue to NEWS.MEDIA.</p>
+          <p>
+             Sign in to access your NEWS.MEDIA account.
+             Readers can create an account, while administrators can sign in using their authorized credentials.
+          </p>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>

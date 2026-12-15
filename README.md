@@ -58,3 +58,12 @@ npm run dev
 cd frontend
 npm run dev
 ```
+
+These are the default demo credentials from the NEWS.MEDIA backend seed script:
+Admin account(to access the admin dashboard that is usually confidential)
+- Email: admin@newsmedia.com
+- Password: Admin@1234
+  
+Reader account
+- Email: reader@newsmedia.com
+- Password: Reader@1234
