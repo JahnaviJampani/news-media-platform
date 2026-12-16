@@ -1,8 +1,10 @@
 
 import { Link } from 'react-router-dom';
 import { Newspaper, UserRound, ShieldCheck, ArrowRight } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
 function Register() {
+  const { user } = useAuth();
   return (
     <div className="auth-page">
       <div className="auth-card">
@@ -56,9 +58,11 @@ function Register() {
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
 
-        <Link to="/" className="auth-back-home">
-          Back to Home
-        </Link>
+        {user && (
+          <Link to="/" className="auth-back-home">
+            Back to Home
+          </Link>
+        )}
       </div>
     </div>
   );

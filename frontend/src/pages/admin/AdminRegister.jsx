@@ -10,10 +10,12 @@ import {
   User,
   ShieldCheck,
 } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 import authService from '../../services/authService';
 
 function AdminRegister() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -214,9 +216,11 @@ function AdminRegister() {
           </p>
         )}
 
-        <Link to="/" className="auth-back-home">
-          Back to Home
-        </Link>
+        {user && (
+          <Link to="/" className="auth-back-home">
+            Back to Home
+          </Link>
+        )}
       </div>
     </div>
   );

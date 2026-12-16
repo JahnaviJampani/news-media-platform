@@ -6,7 +6,7 @@ import authService from '../../services/authService';
 
 function ReaderRegister() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { user, login } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -168,9 +168,11 @@ function ReaderRegister() {
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
 
-        <Link to="/" className="auth-back-home">
-          Back to Home
-        </Link>
+        {user && (
+          <Link to="/" className="auth-back-home">
+            Back to Home
+          </Link>
+        )}
       </div>
     </div>
   );

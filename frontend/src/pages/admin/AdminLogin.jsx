@@ -14,7 +14,7 @@ import authService from '../../services/authService';
 
 function AdminLogin() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { user, login } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
@@ -128,9 +128,11 @@ function AdminLogin() {
           <Link to="/admin/register">Register here</Link>
         </p>
 
-        <Link to="/" className="auth-back-home">
-          Back to Home
-        </Link>
+        {user && (
+          <Link to="/" className="auth-back-home">
+            Back to Home
+          </Link>
+        )}
       </div>
     </div>
   );

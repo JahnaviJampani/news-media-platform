@@ -27,18 +27,20 @@ function AppRoutes() {
   return (
     <Routes>
 
-      <Route element={<ReaderLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/categories" element={<Categories />} />
-        <Route path="/search" element={<Search />} />
-        <Route path="/article/:id" element={<ArticleDetails />} />
-      </Route>
-
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/register/reader" element={<ReaderRegister />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin/register" element={<AdminRegister />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<ReaderLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/article/:id" element={<ArticleDetails />} />
+        </Route>
+      </Route>
 
       <Route element={<ProtectedRoute allowedRole="admin" />}>
         <Route path="/admin" element={<AdminLayout />}>

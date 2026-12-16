@@ -1,11 +1,12 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import Loader from './Loader';
 
 function ProtectedRoute({ allowedRole }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <p>Checking authentication...</p>;
+    return <Loader message="Checking authentication..." />;
   }
 
   if (!user) {

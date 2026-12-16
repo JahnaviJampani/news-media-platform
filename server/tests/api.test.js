@@ -16,6 +16,15 @@ async function request(path, options = {}) {
   return { status: response.status, headers: response.headers, data };
 }
 
+async function loginHeaders(email, password) {
+  const login = await request('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  return { Authorization: `Bearer ${login.data.token}` };
+}
+
 describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
   before(async () => {
     await new Promise((resolve) => {
@@ -95,37 +104,44 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     assert.ok(clearedCookie && clearedCookie.includes('token=;'));
   });
 
-  it('serves categories, latest/trending/featured feeds, search, and article details', async () => {
-    const cats = await request('/articles/categories');
+  it('requires authentication and serves categories, latest/trending/featured feeds, search, and article details', async () => {
+    const unauth = await request('/articles');
+    assert.equal(unauth.status, 401);
+
+    const headers = await loginHeaders('reader@newsmedia.com', 'Reader@1234');
+
+    const cats = await request('/articles/categories', { headers });
     assert.equal(cats.status, 200);
     assert.ok(cats.data.categories.includes('Technology'));
     assert.ok(cats.data.categories.includes('Politics'));
 
-    const latest = await request('/articles?sort=latest&limit=5');
+    const latest = await request('/articles?sort=latest&limit=5', { headers });
     assert.equal(latest.status, 200);
     assert.equal(latest.data.articles.length, 5);
     assert.equal(latest.data.articles[0].content, undefined);
     assert.ok(latest.data.pagination.total >= 7);
 
-    const trending = await request('/articles?sort=trending');
+    const trending = await request('/articles?sort=trending', { headers });
     assert.equal(trending.status, 200);
     assert.ok(trending.data.articles[0].views >= trending.data.articles[1].views);
 
-    const featured = await request('/articles?featured=true');
+    const featured = await request('/articles?featured=true', { headers });
     assert.equal(featured.status, 200);
     assert.ok(featured.data.articles.every((a) => a.isFeatured));
 
-    const search = await request('/articles?category=Technology&q=artificial');
+    const search = await request('/articles?category=Technology&q=artificial', {
+      headers,
+    });
     assert.equal(search.status, 200);
     assert.equal(search.data.articles.length, 1);
     assert.equal(search.data.articles[0].id, 'article-2');
 
-    const detail = await request('/articles/article-2');
+    const detail = await request('/articles/article-2', { headers });
     assert.equal(detail.status, 200);
     assert.ok(detail.data.article.content.length > 0);
     assert.equal(detail.data.article.views, 981);
 
-    const draftPublic = await request('/articles/article-8');
+    const draftPublic = await request('/articles/article-8', { headers });
     assert.equal(draftPublic.status, 404);
   });
 
@@ -213,13 +229,20 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     });
     assert.equal(deleted.status, 200);
 
-    const afterDelete = await request(`/articles/${createdId}`);
+    const afterDelete = await request(`/articles/${createdId}`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
     assert.equal(afterDelete.status, 404);
   });
 
   it('supports slug-based article lookup and validates invalid input', async () => {
+    const readerHeaders = await loginHeaders(
+      'reader@newsmedia.com',
+      'Reader@1234'
+    );
     const bySlug = await request(
-      '/articles/how-artificial-intelligence-is-changing-the-way-we-work'
+      '/articles/how-artificial-intelligence-is-changing-the-way-we-work',
+      { headers: readerHeaders }
     );
     assert.equal(bySlug.status, 200);
     assert.equal(bySlug.data.article.id, 'article-2');
@@ -353,8 +376,15 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     clearNewsDataCache();
 
     try {
+      const readerHeaders = await loginHeaders(
+        'reader@newsmedia.com',
+        'Reader@1234'
+      );
+
       delete process.env.NEWSDATA_API_KEY;
-      const missingKey = await request('/articles/live');
+      const missingKey = await request('/articles/live', {
+        headers: readerHeaders,
+      });
       assert.equal(missingKey.status, 503);
 
       process.env.NEWSDATA_API_KEY = 'test-key';
@@ -390,21 +420,26 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
         return originalFetch(url, options);
       };
 
-      const firstLive = await request('/articles/live?category=Technology');
+      const firstLive = await request('/articles/live?category=Technology', {
+        headers: readerHeaders,
+      });
       assert.equal(firstLive.status, 200);
       assert.equal(firstLive.data.articles.length, 1);
       assert.equal(firstLive.data.inserted, 1);
       assert.equal(firstLive.data.cached, false);
       assert.equal(externalCalls, 1);
 
-      const secondLive = await request('/articles/live?category=Technology');
+      const secondLive = await request('/articles/live?category=Technology', {
+        headers: readerHeaders,
+      });
       assert.equal(secondLive.status, 200);
       assert.equal(secondLive.data.cached, true);
       assert.equal(secondLive.data.inserted, 0);
       assert.equal(externalCalls, 1);
 
       const liveDetail = await request(
-        `/articles/${firstLive.data.articles[0].id}`
+        `/articles/${firstLive.data.articles[0].id}`,
+        { headers: readerHeaders }
       );
       assert.equal(liveDetail.status, 200);
       assert.ok(

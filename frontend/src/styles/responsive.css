@@ -554,6 +554,29 @@
   }
 }
 
+@media screen and (max-width: 860px) {
+  .auth-split-card {
+    grid-template-columns: 1fr;
+    max-width: 520px;
+  }
+
+  .auth-side-panel {
+    min-height: 290px;
+  }
+
+  .auth-side-content {
+    padding: 28px 24px;
+  }
+
+  .auth-side-content h2 {
+    font-size: 23px;
+  }
+
+  .auth-form-panel {
+    padding: 30px 24px;
+  }
+}
+
 @media screen and (max-width: 480px) {
   .auth-page {
     padding: 25px 15px;
@@ -561,6 +584,22 @@
 
   .auth-card {
     padding: 27px 21px;
+  }
+
+  .auth-side-panel {
+    min-height: 240px;
+  }
+
+  .auth-side-content {
+    padding: 22px 18px;
+  }
+
+  .auth-side-highlights {
+    display: none;
+  }
+
+  .auth-form-panel {
+    padding: 24px 18px;
   }
 
   .auth-heading h1 {
