@@ -110,10 +110,20 @@ function ArticleDetails() {
 
           <div className="article-featured-image">
             {article.imageUrl ? (
-              <img src={article.imageUrl} alt={article.title} />
-            ) : (
-              <span>NEWS.MEDIA</span>
-            )}
+              <img
+                src={article.imageUrl}
+                alt={article.title}
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none';
+                  if (event.currentTarget.nextElementSibling) {
+                    event.currentTarget.nextElementSibling.style.display = 'inline';
+                  }
+                }}
+              />
+            ) : null}
+            <span style={{ display: article.imageUrl ? 'none' : 'inline' }}>
+              NEWS.MEDIA
+            </span>
           </div>
 
           <div className="article-body">

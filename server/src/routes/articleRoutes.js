@@ -19,14 +19,12 @@ import {
 
 const router = Router();
 
-// Public routes
 router.get('/categories', getCategories);
 router.get('/live', getLiveNews);
 router.get('/admin/all', protect, requireAdmin, getAdminArticles);
 router.get('/', getArticles);
 router.get('/:idOrSlug', optionalAuth, getArticleByIdOrSlug);
 
-// Admin routes
 router.post('/sync', protect, requireAdmin, syncLiveNews);
 router.post('/', protect, requireAdmin, createArticle);
 router.put('/:id', protect, requireAdmin, updateArticle);

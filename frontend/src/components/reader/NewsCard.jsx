@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 
@@ -16,7 +15,6 @@ function NewsCard({ article }) {
   return (
     <article className="news-card">
 
-      {/* News Image */}
       <Link to={`/article/${articleId}`} className="news-card-image">
         <img
           src={article.imageUrl || undefined}
@@ -40,7 +38,6 @@ function NewsCard({ article }) {
         </div>
       </Link>
 
-      {/* News Information */}
       <div className="news-card-content">
 
         <span className="news-category">
@@ -57,7 +54,6 @@ function NewsCard({ article }) {
           {article.summary || article.description}
         </p>
 
-        {/* Publishing Information */}
         <div className="news-card-meta">
 
           <span>{article.author || 'NEWS.MEDIA Desk'}</span>

@@ -51,7 +51,6 @@ export function AuthProvider({ children }) {
     try {
       await authService.logout();
     } catch {
-      // Clear client session even if server logout request fails
     } finally {
       localStorage.removeItem('token');
       setUser(null);

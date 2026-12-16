@@ -1,9 +1,5 @@
 import bcrypt from 'bcryptjs';
 
-/**
- * Creates initial in-memory seed records so the backend works before
- * connecting MongoDB. Passwords are hashed once at startup.
- */
 export function createSeedUsers() {
   const now = new Date().toISOString();
 

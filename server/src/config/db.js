@@ -1,9 +1,5 @@
 import mongoose from 'mongoose';
 
-/**
- * Connects to MongoDB when MONGO_URI is configured.
- * If MONGO_URI is omitted, the server stays in in-memory mode.
- */
 export async function connectDB() {
   const mongoUri = process.env.MONGO_URI?.trim();
   if (!mongoUri) {

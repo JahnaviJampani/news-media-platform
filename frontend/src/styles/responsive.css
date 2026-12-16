@@ -1,9 +1,3 @@
-
-/* =================================
-   NEWS.MEDIA - RESPONSIVE STYLES
-================================= */
-
-/* TABLETS AND SMALLER LAPTOPS */
 @media screen and (max-width: 1024px) {
   .container {
     width: 94%;
@@ -18,7 +12,6 @@
   }
 }
 
-/* MOBILE AND TABLETS */
 @media screen and (max-width: 768px) {
   .container {
     width: 92%;
@@ -49,7 +42,6 @@
   }
 }
 
-/* SMALL MOBILE SCREENS */
 @media screen and (max-width: 480px) {
   .container {
     width: 94%;
@@ -86,7 +78,6 @@
   }
 }
 
-/* FOOTER */
 @media screen and (max-width: 768px) {
   .footer-container {
     grid-template-columns: 1fr 1fr;
@@ -109,7 +100,6 @@
   }
 }
 
-/* ADMIN SIDEBAR */
 @media screen and (max-width: 768px) {
   .admin-sidebar {
     width: 200px;
@@ -162,7 +152,6 @@
   }
 }
 
-/* ADMIN NAVBAR */
 @media screen and (max-width: 768px) {
   .admin-navbar {
     padding: 0 18px;
@@ -203,7 +192,6 @@
   }
 }
 
-/* CATEGORY NAVIGATION */
 @media screen and (max-width: 768px) {
   .category-container {
     justify-content: flex-start;
@@ -229,7 +217,6 @@
   }
 }
 
-/* NEWS FEED */
 @media screen and (max-width: 1024px) {
   .news-feed-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -252,11 +239,6 @@
   }
 }
 
-/* =================================
-   HOMEPAGE - RESPONSIVE DESIGN
-================================= */
-
-/* TABLETS */
 @media screen and (max-width: 1100px) {
   .home-page > .container {
     padding-top: 15px;
@@ -268,8 +250,8 @@
   }
 
   .home-hero-main-story {
-    min-height: 330px;
-    height: 330px;
+    height: 100%;
+    min-height: 340px;
   }
 
   .home-hero-trending {
@@ -289,7 +271,6 @@
   }
 }
 
-/* MOBILE AND TABLETS */
 @media screen and (max-width: 768px) {
   .home-page > .container {
     width: 94%;
@@ -311,8 +292,8 @@
   }
 
   .home-hero-main-story {
+    height: auto;
     min-height: 320px;
-    height: 320px;
   }
 
   .home-hero-trending {
@@ -381,15 +362,14 @@
   }
 }
 
-/* SMALL MOBILE */
 @media screen and (max-width: 480px) {
   .home-hero-intro {
     padding: 12px 5px;
   }
 
   .home-hero-main-story {
+    height: auto;
     min-height: 290px;
-    height: 290px;
   }
 
   .home-hero-main-content {
@@ -431,11 +411,10 @@
   }
 }
 
-/* VERY SMALL MOBILE */
 @media screen and (max-width: 360px) {
   .home-hero-main-story {
+    height: auto;
     min-height: 260px;
-    height: 260px;
   }
 
   .home-featured-grid {
@@ -451,7 +430,6 @@
   }
 }
 
-/* CATEGORIES PAGE */
 @media screen and (max-width: 900px) {
   .categories-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -483,7 +461,6 @@
   }
 }
 
-/* SEARCH PAGE */
 @media screen and (max-width: 600px) {
   .search-header {
     padding: 35px 0 25px;
@@ -522,7 +499,6 @@
   }
 }
 
-/* ARTICLE DETAILS */
 @media screen and (max-width: 768px) {
   .article-details {
     padding: 28px;
@@ -578,7 +554,6 @@
   }
 }
 
-/* AUTHENTICATION */
 @media screen and (max-width: 480px) {
   .auth-page {
     padding: 25px 15px;
@@ -597,7 +572,6 @@
   }
 }
 
-/* ADMIN DASHBOARD */
 @media screen and (max-width: 900px) {
   .dashboard-stats {
     grid-template-columns: repeat(2, 1fr);
@@ -645,7 +619,6 @@
   }
 }
 
-/* CREATE ARTICLE */
 @media screen and (max-width: 900px) {
   .news-form {
     grid-template-columns: 1fr;
@@ -688,7 +661,6 @@
   }
 }
 
-/* MANAGE ARTICLES */
 @media screen and (max-width: 900px) {
   .articles-filters {
     flex-wrap: wrap;
@@ -745,7 +717,6 @@
   }
 }
 
-/* 404 PAGE */
 @media screen and (max-width: 480px) {
   .not-found-code {
     font-size: 85px;
@@ -769,11 +740,6 @@
   }
 }
 
-
-/* =================================
-   NAVBAR - TABLET AND MOBILE
-================================= */
-
 @media screen and (max-width: 900px) {
 
   .navbar-container {
@@ -782,7 +748,6 @@
     position: relative;
   }
 
-  /* Hide navigation links until menu is opened */
   .navbar-links {
     display: none;
     position: absolute;
@@ -800,12 +765,10 @@
     z-index: 1001;
   }
 
-  /* Show menu when hamburger is clicked */
   .navbar-links.active {
     display: flex;
   }
 
-  /* Individual menu links */
   .navbar-links a {
     display: block;
     width: 100%;
@@ -818,13 +781,11 @@
     text-decoration: none;
   }
 
-  /* Selected page */
   .navbar-links a.active {
     background-color: #1E5484 !important;
     color: #FFFFFF !important;
   }
 
-  /* Hover effect */
   .navbar-links a:hover {
     background-color: #EAF1FA;
     color: #06142F !important;
@@ -849,7 +810,6 @@
   }
 }
 
-/* SMALL MOBILE */
 @media screen and (max-width: 420px) {
 
   .navbar-brand {

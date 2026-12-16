@@ -1,4 +1,3 @@
-
 import { CATEGORIES } from '../config/constants.js';
 import {
   createArticleRecord,
@@ -242,7 +241,6 @@ export async function getArticleByIdOrSlug(req, res, next) {
   }
 }
 
-// Each admin receives only their own articles and statistics.
 export async function getAdminArticles(req, res, next) {
   try {
     const { category, status, q, search, sort, page, limit } = req.query;
@@ -268,7 +266,6 @@ export async function getAdminArticles(req, res, next) {
   }
 }
 
-// New articles are automatically assigned to their creator.
 export async function createArticle(req, res, next) {
   try {
     const { data, error } = validateArticlePayload(req.body, {
@@ -297,7 +294,6 @@ export async function createArticle(req, res, next) {
   }
 }
 
-// An admin can update only an article they own.
 export async function updateArticle(req, res, next) {
   try {
     const { id } = req.params;
@@ -329,7 +325,6 @@ export async function updateArticle(req, res, next) {
   }
 }
 
-// Publishing and unpublishing are also restricted to the owner.
 export async function publishArticle(req, res, next) {
   try {
     const { id } = req.params;
@@ -380,7 +375,6 @@ export async function publishArticle(req, res, next) {
   }
 }
 
-// An admin can delete only an article they own.
 export async function deleteArticle(req, res, next) {
   try {
     const { id } = req.params;

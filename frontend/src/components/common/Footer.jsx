@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router-dom';
 import { Newspaper } from 'lucide-react';
 
@@ -8,7 +7,6 @@ function Footer() {
 
       <div className="footer-container">
 
-        {/* Brand Information */}
         <div className="footer-brand">
           <Link to="/" className="footer-logo">
             <Newspaper size={26} />
@@ -21,7 +19,6 @@ function Footer() {
           </p>
         </div>
 
-        {/* Quick Links */}
         <div className="footer-section">
           <h3>Explore</h3>
           <Link to="/">Home</Link>
@@ -29,16 +26,14 @@ function Footer() {
           <Link to="/search">Search News</Link>
         </div>
 
-        {/* Categories */}
         <div className="footer-section">
           <h3>Categories</h3>
-          <Link to="/categories">World</Link>
-          <Link to="/categories">Technology</Link>
-          <Link to="/categories">Business</Link>
-          <Link to="/categories">Sports</Link>
+          <Link to="/categories?category=World">World</Link>
+          <Link to="/categories?category=Technology">Technology</Link>
+          <Link to="/categories?category=Business">Business</Link>
+          <Link to="/categories?category=Sports">Sports</Link>
         </div>
 
-        {/* Account */}
         <div className="footer-section">
           <h3>Account</h3>
           <Link to="/login">Login</Link>
@@ -47,7 +42,6 @@ function Footer() {
 
       </div>
 
-      {/* Copyright */}
       <div className="footer-bottom">
         <p>
           © {new Date().getFullYear()} NEWS.MEDIA.

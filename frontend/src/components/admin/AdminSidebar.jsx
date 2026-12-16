@@ -1,4 +1,3 @@
-
 import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -12,7 +11,6 @@ function AdminSidebar() {
   return (
     <aside className="admin-sidebar">
 
-      {/* Admin Branding */}
       <Link to="/admin/dashboard" className="admin-sidebar-brand">
         <Newspaper size={27} />
         <span>NEWS.MEDIA</span>
@@ -22,7 +20,6 @@ function AdminSidebar() {
         ADMINISTRATION
       </div>
 
-      {/* Navigation Links */}
       <nav className="admin-sidebar-nav">
 
         <NavLink to="/admin/dashboard">
@@ -42,7 +39,6 @@ function AdminSidebar() {
 
       </nav>
 
-      {/* Return to Reader Website */}
       <div className="admin-sidebar-bottom">
         <Link to="/" className="admin-back-link">
           <ExternalLink size={18} />

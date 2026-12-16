@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Clock } from 'lucide-react';
@@ -17,6 +16,13 @@ function formatDate(dateValue) {
   });
 }
 
+function handleImageError(event) {
+  event.currentTarget.style.display = 'none';
+  if (event.currentTarget.nextElementSibling) {
+    event.currentTarget.nextElementSibling.style.display = 'flex';
+  }
+}
+
 function SideStory({ article }) {
   const articleId = article._id || article.id;
 
@@ -27,10 +33,7 @@ function SideStory({ article }) {
           <img
             src={article.imageUrl}
             alt={article.title}
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-              event.currentTarget.nextElementSibling.style.display = 'flex';
-            }}
+            onError={handleImageError}
           />
         ) : null}
         <span
@@ -68,10 +71,7 @@ function FeaturedStoryCard({ article }) {
           <img
             src={article.imageUrl}
             alt={article.title}
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-              event.currentTarget.nextElementSibling.style.display = 'flex';
-            }}
+            onError={handleImageError}
           />
         ) : null}
         <span
@@ -209,7 +209,6 @@ function Home() {
           </div>
         ) : (
           <>
-            {/* Main breaking-news hero */}
             <section className="home-hero">
 
               <div className="home-hero-intro">
@@ -241,10 +240,7 @@ function Home() {
                         <img
                           src={featuredArticle.imageUrl}
                           alt={featuredArticle.title}
-                          onError={(event) => {
-                            event.currentTarget.style.display = 'none';
-                            event.currentTarget.nextElementSibling.style.display = 'flex';
-                          }}
+                          onError={handleImageError}
                         />
                       ) : null}
 
@@ -305,10 +301,8 @@ function Home() {
 
             </section>
 
-            {/* Category navigation below the hero */}
             <CategoryBar />
 
-            {/* Featured article cards */}
             <section className="home-featured-section" id="featured-articles">
               <div className="home-section-heading">
                 <h2>Featured Articles</h2>

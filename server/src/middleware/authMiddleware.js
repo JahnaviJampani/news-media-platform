@@ -63,7 +63,6 @@ export async function optionalAuth(req, _res, next) {
       req.user = user;
     }
   } catch {
-    // Ignore invalid or expired tokens on public optional-auth routes.
   }
 
   return next();

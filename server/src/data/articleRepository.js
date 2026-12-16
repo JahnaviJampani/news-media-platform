@@ -1,4 +1,3 @@
-
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { isDbConnected } from '../config/db.js';
@@ -116,7 +115,6 @@ export async function listArticles({
   if (isDbConnected()) {
     const filter = {};
 
-    // Restrict admin results to the logged-in admin's articles.
     if (authorId) {
       filter.authorId = authorId;
     }
@@ -194,8 +192,6 @@ export async function listArticles({
     };
   }
 
-  // In-memory fallback.
-  // Keep a separate list of this admin's articles for accurate statistics.
   const ownedArticles = authorId
     ? articles.filter(
         (article) => String(article.authorId || '') === String(authorId)
@@ -275,7 +271,6 @@ export async function findArticleByIdOrSlug(idOrSlug, ownerId) {
       ? { $or: [{ _id: idOrSlug }, { slug: idOrSlug }] }
       : { slug: idOrSlug };
 
-    // Restrict lookup to the logged-in admin when an owner ID is provided.
     if (ownerId) {
       query.authorId = ownerId;
     }
@@ -368,7 +363,6 @@ export async function createArticleRecord(data) {
     externalId: data.externalId || null,
     author: (data.author || 'NEWS.MEDIA Editorial Team').trim(),
 
-    // Store ownership in the in-memory fallback too.
     authorId: data.authorId ? String(data.authorId) : null,
 
     tags,
@@ -389,7 +383,6 @@ export async function updateArticleRecord(id, updates, ownerId) {
   if (isDbConnected()) {
     if (!mongoose.isValidObjectId(id)) return null;
 
-    // Find the article only if it belongs to this admin.
     const filter = { _id: id };
 
     if (ownerId) {
@@ -532,7 +525,6 @@ export async function deleteArticleRecord(id, ownerId) {
   if (isDbConnected()) {
     if (!mongoose.isValidObjectId(id)) return null;
 
-    // Delete only if the article belongs to this admin.
     const filter = { _id: id };
 
     if (ownerId) {

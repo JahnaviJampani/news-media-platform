@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import {
+  ArrowRight,
+  Cpu,
+  Film,
+  Flag,
+  Globe,
+  HeartPulse,
+  Landmark,
+  Microscope,
+  TrendingUp,
+  Trophy,
+} from 'lucide-react';
 import CategoryBar from '../../components/reader/CategoryBar';
 import NewsFeed from '../../components/reader/NewsFeed';
 import Loader from '../../components/common/Loader';
@@ -11,53 +22,71 @@ const categories = [
     name: 'World',
     description:
       'International events, global affairs and developments from around the world.',
-    icon: '🌍',
+    Icon: Globe,
+    accent: '#2864A0',
+    bg: '#EAF2FB',
   },
   {
     name: 'India',
     description:
       'National news, government updates and important stories from India.',
-    icon: '🇮🇳',
+    Icon: Flag,
+    accent: '#C83E4D',
+    bg: '#FCECEE',
   },
   {
     name: 'Politics',
     description:
       'Political developments, policies, elections and public affairs.',
-    icon: '🏛️',
+    Icon: Landmark,
+    accent: '#4F46E5',
+    bg: '#EEF2FF',
   },
   {
     name: 'Business',
     description: 'Markets, companies, finance, economy and business trends.',
-    icon: '📈',
+    Icon: TrendingUp,
+    accent: '#1E7E55',
+    bg: '#E8F7F0',
   },
   {
     name: 'Technology',
     description:
       'Technology, artificial intelligence, digital innovation and gadgets.',
-    icon: '💻',
+    Icon: Cpu,
+    accent: '#0284C7',
+    bg: '#E6F6FE',
   },
   {
     name: 'Science',
     description:
       'Scientific discoveries, research, space and the natural world.',
-    icon: '🔬',
+    Icon: Microscope,
+    accent: '#7C3AED',
+    bg: '#F3EEFF',
   },
   {
     name: 'Sports',
     description:
       'Sports news, tournaments, athletes and major sporting events.',
-    icon: '🏆',
+    Icon: Trophy,
+    accent: '#D97706',
+    bg: '#FEF4E6',
   },
   {
     name: 'Entertainment',
     description:
       'Cinema, television, music, celebrities and popular culture.',
-    icon: '🎬',
+    Icon: Film,
+    accent: '#DB2777',
+    bg: '#FCEBF4',
   },
   {
     name: 'Health',
     description: 'Healthcare, wellness, medical research and healthy living.',
-    icon: '❤️',
+    Icon: HeartPulse,
+    accent: '#DC2626',
+    bg: '#FEECEC',
   },
 ];
 
@@ -148,25 +177,38 @@ function Categories() {
         )}
 
         <section className="categories-grid">
-          {categories.map((category) => (
-            <Link
-              to={`/categories?category=${encodeURIComponent(category.name)}`}
-              className={`category-card ${
-                selectedCategory === category.name ? 'selected' : ''
-              }`}
-              key={category.name}
-            >
-              <div className="category-card-top">
-                <span className="category-card-icon">{category.icon}</span>
-                <ArrowRight size={19} />
-              </div>
+          {categories.map((category) => {
+            const IconComponent = category.Icon;
+            return (
+              <Link
+                to={`/categories?category=${encodeURIComponent(category.name)}`}
+                className={`category-card ${
+                  selectedCategory === category.name ? 'selected' : ''
+                }`}
+                style={{
+                  '--cat-accent': category.accent,
+                  '--cat-bg': category.bg,
+                }}
+                key={category.name}
+              >
+                <div className="category-card-top">
+                  <span className="category-card-icon">
+                    <IconComponent size={22} />
+                  </span>
+                  <span className="category-card-arrow">
+                    <ArrowRight size={17} />
+                  </span>
+                </div>
 
-              <h2>{category.name}</h2>
-              <p>{category.description}</p>
+                <h2>{category.name}</h2>
+                <p>{category.description}</p>
 
-              <span className="category-explore">Explore category</span>
-            </Link>
-          ))}
+                <span className="category-explore">
+                  Explore category <ArrowRight size={14} />
+                </span>
+              </Link>
+            );
+          })}
         </section>
       </div>
     </div>
