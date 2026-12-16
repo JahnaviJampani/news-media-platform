@@ -372,6 +372,10 @@ select:focus {
   min-width: 0;
 }
 
+.admin-content {
+  padding: 28px 30px;
+}
+
 .admin-navbar {
   height: 80px;
   background-color: #FFFFFF;

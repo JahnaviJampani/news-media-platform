@@ -168,6 +168,10 @@
     padding: 0 18px;
   }
 
+  .admin-content {
+    padding: 20px 18px;
+  }
+
   .admin-navbar-actions {
     gap: 15px;
   }
