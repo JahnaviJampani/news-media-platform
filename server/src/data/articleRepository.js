@@ -256,7 +256,7 @@ export async function incrementArticleViews(id) {
     const doc = await Article.findByIdAndUpdate(
       id,
       { $inc: { views: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return doc ? doc.toJSON() : null;
   }
@@ -446,29 +446,64 @@ export async function deleteArticleRecord(id) {
 }
 
 export async function upsertSyncedArticles(items = []) {
+  if (!items.length) {
+    return { inserted: 0, skipped: 0, articles: [] };
+  }
+
   let inserted = 0;
   let skipped = 0;
   const syncedArticles = [];
 
+  if (isDbConnected()) {
+    const externalIds = items
+      .map((item) => item.externalId)
+      .filter(Boolean);
+    const baseSlugs = items.map((item) => slugify(item.title));
+
+    const orClauses = [{ slug: { $in: baseSlugs } }];
+    if (externalIds.length) {
+      orClauses.unshift({ externalId: { $in: externalIds } });
+    }
+
+    const existingDocs = await Article.find({ $or: orClauses });
+    const byExternalId = new Map();
+    const bySlug = new Map();
+    for (const doc of existingDocs) {
+      const json = doc.toJSON();
+      if (json.externalId) byExternalId.set(json.externalId, json);
+      bySlug.set(json.slug, json);
+    }
+
+    for (const item of items) {
+      const baseSlug = slugify(item.title);
+      const existing =
+        (item.externalId && byExternalId.get(item.externalId)) ||
+        bySlug.get(baseSlug) ||
+        null;
+
+      if (existing) {
+        skipped += 1;
+        syncedArticles.push(existing);
+      } else {
+        const created = await createArticleRecord(item);
+        inserted += 1;
+        if (created.externalId) byExternalId.set(created.externalId, created);
+        bySlug.set(created.slug, created);
+        syncedArticles.push(created);
+      }
+    }
+
+    return { inserted, skipped, articles: syncedArticles };
+  }
+
   for (const item of items) {
     const baseSlug = slugify(item.title);
-    let existing = null;
-
-    if (isDbConnected()) {
-      const orClauses = [{ slug: baseSlug }];
-      if (item.externalId) {
-        orClauses.unshift({ externalId: item.externalId });
-      }
-      const found = await Article.findOne({ $or: orClauses });
-      existing = found ? found.toJSON() : null;
-    } else {
-      existing =
-        articles.find(
-          (article) =>
-            (item.externalId && article.externalId === item.externalId) ||
-            article.slug === baseSlug
-        ) || null;
-    }
+    const existing =
+      articles.find(
+        (article) =>
+          (item.externalId && article.externalId === item.externalId) ||
+          article.slug === baseSlug
+      ) || null;
 
     if (existing) {
       skipped += 1;

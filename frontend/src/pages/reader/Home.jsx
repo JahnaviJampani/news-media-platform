@@ -30,7 +30,7 @@ function Home() {
         setLoading(true);
         setError('');
 
-        await articleService.getLiveArticles().catch(() => null);
+        const livePromise = articleService.getLiveArticles().catch(() => null);
 
         const [latestData, trendingData, featuredData] = await Promise.all([
           articleService.getAllArticles({ sort: 'latest', limit: 30 }),
@@ -47,14 +47,23 @@ function Home() {
         setArticles(latestList);
         setTrendingArticles(trendingList);
         setFeaturedArticle(featuredList[0] || latestList[0] || null);
+        setLoading(false);
+
+        const liveResult = await livePromise;
+        if (isMounted && liveResult?.inserted > 0) {
+          const updatedLatest = await articleService.getAllArticles({
+            sort: 'latest',
+            limit: 30,
+          });
+          if (isMounted) {
+            setArticles(updatedLatest.articles || []);
+          }
+        }
       } catch (err) {
         if (isMounted) {
           setError(
             err.response?.data?.message || 'Unable to load news articles.'
           );
-        }
-      } finally {
-        if (isMounted) {
           setLoading(false);
         }
       }

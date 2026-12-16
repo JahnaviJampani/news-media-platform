@@ -78,7 +78,7 @@ function Categories() {
     const loadCategoryArticles = async () => {
       setLoading(true);
       try {
-        await articleService
+        const livePromise = articleService
           .getLiveArticles({ category: selectedCategory })
           .catch(() => null);
 
@@ -88,13 +88,22 @@ function Categories() {
         });
         if (isMounted) {
           setArticles(data.articles || []);
+          setLoading(false);
+        }
+
+        const liveResult = await livePromise;
+        if (isMounted && liveResult?.inserted > 0) {
+          const updated = await articleService.getAllArticles({
+            category: selectedCategory,
+            limit: 20,
+          });
+          if (isMounted) {
+            setArticles(updated.articles || []);
+          }
         }
       } catch {
         if (isMounted) {
           setArticles([]);
-        }
-      } finally {
-        if (isMounted) {
           setLoading(false);
         }
       }

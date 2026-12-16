@@ -13,14 +13,14 @@ export function getJwtSecret() {
 }
 
 function extractToken(req) {
-  if (req.cookies?.token) {
-    return req.cookies.token;
-  }
-
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
-    return token || null;
+    if (token) return token;
+  }
+
+  if (req.cookies?.token) {
+    return req.cookies.token;
   }
 
   return null;
