@@ -8,6 +8,7 @@ import AdminLayout from '../layouts/AdminLayout';
 // Authentication
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
+import ReaderRegister from '../pages/auth/ReaderRegister';
 
 // Reader pages
 import Home from '../pages/reader/Home';
@@ -20,6 +21,7 @@ import Dashboard from '../pages/admin/Dashboard';
 import CreateArticle from '../pages/admin/CreateArticle';
 import ManageArticles from '../pages/admin/ManageArticles';
 import EditArticle from '../pages/admin/EditArticle';
+import AdminRegister from '../pages/admin/AdminRegister';
 
 // Route protection
 import ProtectedRoute from '../components/common/ProtectedRoute';
@@ -42,6 +44,8 @@ function AppRoutes() {
       {/* AUTHENTICATION PAGES */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/register/reader" element={<ReaderRegister />} />
+      <Route path="/admin/register" element={<AdminRegister />} />
 
       {/* PROTECTED ADMIN PAGES */}
       <Route element={<ProtectedRoute allowedRole="admin" />}>

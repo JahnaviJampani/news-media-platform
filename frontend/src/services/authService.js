@@ -5,6 +5,11 @@ const register = async (userData) => {
   return response.data;
 };
 
+const adminRegister = async (userData) => {
+  const response = await api.post('/auth/admin-register', userData);
+  return response.data;
+};
+
 const login = async (credentials) => {
   const response = await api.post('/auth/login', credentials);
   return response.data;
@@ -22,6 +27,7 @@ const getCurrentUser = async () => {
 
 const authService = {
   register,
+  adminRegister,
   login,
   logout,
   getCurrentUser,

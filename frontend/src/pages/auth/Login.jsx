@@ -43,8 +43,7 @@ function Login() {
         <div className="auth-heading">
           <h1>Welcome Back</h1>
           <p>
-             Sign in to access your NEWS.MEDIA account.
-             Readers can create an account, while administrators can sign in using their authorized credentials.
+             Sign in to your NEWS.MEDIA account to stay informed and explore the latest stories.
           </p>
         </div>
 
