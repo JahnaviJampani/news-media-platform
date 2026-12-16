@@ -765,36 +765,70 @@
   }
 }
 
-/* NAVBAR - MOBILE */
-@media screen and (max-width: 768px) {
+
+/* =================================
+   NAVBAR - TABLET AND MOBILE
+================================= */
+
+@media screen and (max-width: 900px) {
+
   .navbar-container {
     width: 92%;
     min-height: 68px;
     position: relative;
   }
 
+  /* Hide navigation links until menu is opened */
   .navbar-links {
     display: none;
     position: absolute;
-    top: 68px;
-    left: 0;
-    width: 100%;
-    background-color: #FFFFFF;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100vw;
+    background-color: #FFFFFF !important;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    padding: 12px 20px;
-    border: 1px solid #E1E6ED;
-    box-shadow: 0 8px 18px rgba(20, 43, 74, 0.08);
+    align-items: stretch;
+    gap: 5px;
+    padding: 15px 20px;
+    border-top: 1px solid #E1E6ED;
+    box-shadow: 0 8px 18px rgba(6, 20, 47, 0.12);
+    z-index: 1001;
   }
 
+  /* Show menu when hamburger is clicked */
   .navbar-links.active {
     display: flex;
   }
 
+  /* Individual menu links */
   .navbar-links a {
+    display: block;
     width: 100%;
-    padding: 12px 0;
+    padding: 13px 16px;
+    color: #06142F !important;
+    background-color: transparent;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  /* Selected page */
+  .navbar-links a.active {
+    background-color: #1E5484 !important;
+    color: #FFFFFF !important;
+  }
+
+  /* Hover effect */
+  .navbar-links a:hover {
+    background-color: #EAF1FA;
+    color: #06142F !important;
+  }
+
+  .navbar-links a.active:hover {
+    background-color: #1E5484 !important;
+    color: #FFFFFF !important;
   }
 
   .navbar-actions {
@@ -806,10 +840,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    color: #FFFFFF;
+    background: transparent;
   }
 }
 
+/* SMALL MOBILE */
 @media screen and (max-width: 420px) {
+
   .navbar-brand {
     font-size: 17px;
   }
@@ -822,4 +860,5 @@
     padding: 8px 13px;
     font-size: 12px;
   }
+
 }
