@@ -107,6 +107,59 @@ export async function login(req, res, next) {
   }
 }
 
+
+export async function registerAdmin(req, res, next) {
+  try {
+    const { name, email, password } = req.body || {};
+    const trimmedName = String(name || '').trim();
+    const trimmedEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
+
+    if (trimmedName.length < 2 || trimmedName.length > 100) {
+      return res.status(400).json({
+        message: 'Full name must be between 2 and 100 characters.',
+      });
+    }
+
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      return res.status(400).json({
+        message: 'A valid email is required.',
+      });
+    }
+
+    if (rawPassword.length < 8 || rawPassword.length > 128) {
+      return res.status(400).json({
+        message: 'Password must be between 8 and 128 characters.',
+      });
+    }
+
+    const existingUser = await findUserByEmail(trimmedEmail);
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: 'An account with this email already exists.',
+      });
+    }
+
+    const user = await createUser({
+      name: trimmedName,
+      email: trimmedEmail,
+      password: rawPassword,
+      role: 'admin',
+    });
+
+    return sendAuthResponse(
+      res,
+      201,
+      'Administrator account registered successfully.',
+      user
+    );
+  } catch (error) {
+    return next(error);
+  }
+}
+
+
 export async function logout(_req, res) {
   const { maxAge: _ignored, ...clearOptions } = getCookieOptions();
   res.clearCookie('token', clearOptions);

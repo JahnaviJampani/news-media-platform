@@ -1,3 +1,4 @@
+
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { isDbConnected } from '../config/db.js';
@@ -39,8 +40,10 @@ async function generateUniqueSlug(title, excludeId = null) {
       const query = excludeId
         ? { slug: candidate, _id: { $ne: excludeId } }
         : { slug: candidate };
+
       const exists = await Article.exists(query);
       if (!exists) return candidate;
+
       counter += 1;
       candidate = `${baseSlug}-${counter}`;
     }
@@ -67,12 +70,14 @@ function normalizeTags(tags) {
   if (Array.isArray(tags)) {
     return tags.map((tag) => String(tag).trim()).filter(Boolean);
   }
+
   if (typeof tags === 'string') {
     return tags
       .split(',')
       .map((tag) => tag.trim())
       .filter(Boolean);
   }
+
   return [];
 }
 
@@ -102,6 +107,7 @@ export async function listArticles({
   sort = 'latest',
   page = 1,
   limit = 10,
+  authorId,
 } = {}) {
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || 10));
@@ -109,6 +115,11 @@ export async function listArticles({
 
   if (isDbConnected()) {
     const filter = {};
+
+    // Restrict admin results to the logged-in admin's articles.
+    if (authorId) {
+      filter.authorId = authorId;
+    }
 
     if (!includeDrafts) {
       filter.status = 'Published';
@@ -127,6 +138,7 @@ export async function listArticles({
 
     if (q && q.trim()) {
       const regex = new RegExp(escapeRegex(q.trim()), 'i');
+
       filter.$or = [
         { title: regex },
         { summary: regex },
@@ -147,12 +159,22 @@ export async function listArticles({
     ]);
 
     let stats;
+
     if (includeDrafts) {
+      const ownerFilter = authorId ? { authorId } : {};
+
       const [allCount, publishedCount, draftCount] = await Promise.all([
-        Article.countDocuments(),
-        Article.countDocuments({ status: 'Published' }),
-        Article.countDocuments({ status: 'Draft' }),
+        Article.countDocuments(ownerFilter),
+        Article.countDocuments({
+          ...ownerFilter,
+          status: 'Published',
+        }),
+        Article.countDocuments({
+          ...ownerFilter,
+          status: 'Draft',
+        }),
       ]);
+
       stats = {
         total: allCount,
         published: publishedCount,
@@ -172,7 +194,15 @@ export async function listArticles({
     };
   }
 
-  let filtered = [...articles];
+  // In-memory fallback.
+  // Keep a separate list of this admin's articles for accurate statistics.
+  const ownedArticles = authorId
+    ? articles.filter(
+        (article) => String(article.authorId || '') === String(authorId)
+      )
+    : [...articles];
+
+  let filtered = [...ownedArticles];
 
   if (!includeDrafts) {
     filtered = filtered.filter((article) => article.status === 'Published');
@@ -199,6 +229,7 @@ export async function listArticles({
   if (sort === 'trending') {
     filtered.sort((a, b) => {
       if (b.views !== a.views) return b.views - a.views;
+
       return (
         new Date(b.publishedAt || b.createdAt) -
         new Date(a.publishedAt || a.createdAt)
@@ -226,26 +257,38 @@ export async function listArticles({
     },
     stats: includeDrafts
       ? {
-          total: articles.length,
-          published: articles.filter((a) => a.status === 'Published').length,
-          drafts: articles.filter((a) => a.status === 'Draft').length,
+          total: ownedArticles.length,
+          published: ownedArticles.filter(
+            (article) => article.status === 'Published'
+          ).length,
+          drafts: ownedArticles.filter(
+            (article) => article.status === 'Draft'
+          ).length,
         }
       : undefined,
   };
 }
 
-export async function findArticleByIdOrSlug(idOrSlug) {
+export async function findArticleByIdOrSlug(idOrSlug, ownerId) {
   if (isDbConnected()) {
     const query = mongoose.isValidObjectId(idOrSlug)
       ? { $or: [{ _id: idOrSlug }, { slug: idOrSlug }] }
       : { slug: idOrSlug };
+
+    // Restrict lookup to the logged-in admin when an owner ID is provided.
+    if (ownerId) {
+      query.authorId = ownerId;
+    }
+
     const doc = await Article.findOne(query);
     return doc ? doc.toJSON() : null;
   }
 
   return (
     articles.find(
-      (article) => article.id === idOrSlug || article.slug === idOrSlug
+      (article) =>
+        (article.id === idOrSlug || article.slug === idOrSlug) &&
+        (!ownerId || String(article.authorId || '') === String(ownerId))
     ) || null
   );
 }
@@ -253,16 +296,19 @@ export async function findArticleByIdOrSlug(idOrSlug) {
 export async function incrementArticleViews(id) {
   if (isDbConnected()) {
     if (!mongoose.isValidObjectId(id)) return null;
+
     const doc = await Article.findByIdAndUpdate(
       id,
       { $inc: { views: 1 } },
       { returnDocument: 'after' }
     );
+
     return doc ? doc.toJSON() : null;
   }
 
   const article = articles.find((item) => item.id === id);
   if (!article) return null;
+
   article.views += 1;
   return article;
 }
@@ -270,9 +316,11 @@ export async function incrementArticleViews(id) {
 export async function createArticleRecord(data) {
   const isPublished = data.status === 'Published';
   const slug = await generateUniqueSlug(data.title);
+
   const readTime = data.readTime
     ? Number(data.readTime)
     : estimateReadTime(data.content);
+
   const tags = normalizeTags(data.tags);
 
   const publishedAtValue = isPublished
@@ -292,7 +340,9 @@ export async function createArticleRecord(data) {
       sourceUrl: (data.sourceUrl || '').trim(),
       externalId: data.externalId || null,
       author: (data.author || 'NEWS.MEDIA Editorial Team').trim(),
-      authorId: mongoose.isValidObjectId(data.authorId) ? data.authorId : null,
+      authorId: mongoose.isValidObjectId(data.authorId)
+        ? data.authorId
+        : null,
       tags,
       status: isPublished ? 'Published' : 'Draft',
       isFeatured: Boolean(data.isFeatured),
@@ -300,10 +350,12 @@ export async function createArticleRecord(data) {
       readTime,
       publishedAt: publishedAtValue,
     });
+
     return doc.toJSON();
   }
 
   const now = new Date().toISOString();
+
   const article = {
     id: `article-${crypto.randomUUID()}`,
     title: data.title.trim(),
@@ -315,6 +367,10 @@ export async function createArticleRecord(data) {
     sourceUrl: (data.sourceUrl || '').trim(),
     externalId: data.externalId || null,
     author: (data.author || 'NEWS.MEDIA Editorial Team').trim(),
+
+    // Store ownership in the in-memory fallback too.
+    authorId: data.authorId ? String(data.authorId) : null,
+
     tags,
     status: isPublished ? 'Published' : 'Draft',
     isFeatured: Boolean(data.isFeatured),
@@ -329,16 +385,26 @@ export async function createArticleRecord(data) {
   return article;
 }
 
-export async function updateArticleRecord(id, updates) {
+export async function updateArticleRecord(id, updates, ownerId) {
   if (isDbConnected()) {
     if (!mongoose.isValidObjectId(id)) return null;
-    const doc = await Article.findById(id);
+
+    // Find the article only if it belongs to this admin.
+    const filter = { _id: id };
+
+    if (ownerId) {
+      filter.authorId = ownerId;
+    }
+
+    const doc = await Article.findOne(filter);
     if (!doc) return null;
 
     const nextTitle =
       updates.title !== undefined ? updates.title.trim() : doc.title;
+
     const nextContent =
       updates.content !== undefined ? updates.content.trim() : doc.content;
+
     const nextStatus =
       updates.status !== undefined ? updates.status : doc.status;
 
@@ -347,12 +413,29 @@ export async function updateArticleRecord(id, updates) {
     }
 
     doc.title = nextTitle;
-    if (updates.summary !== undefined) doc.summary = updates.summary.trim();
+
+    if (updates.summary !== undefined) {
+      doc.summary = updates.summary.trim();
+    }
+
     doc.content = nextContent;
-    if (updates.category !== undefined) doc.category = updates.category;
-    if (updates.imageUrl !== undefined) doc.imageUrl = updates.imageUrl.trim();
-    if (updates.author !== undefined) doc.author = updates.author.trim();
-    if (updates.tags !== undefined) doc.tags = normalizeTags(updates.tags);
+
+    if (updates.category !== undefined) {
+      doc.category = updates.category;
+    }
+
+    if (updates.imageUrl !== undefined) {
+      doc.imageUrl = updates.imageUrl.trim();
+    }
+
+    if (updates.author !== undefined) {
+      doc.author = updates.author.trim();
+    }
+
+    if (updates.tags !== undefined) {
+      doc.tags = normalizeTags(updates.tags);
+    }
+
     if (updates.isFeatured !== undefined) {
       doc.isFeatured = Boolean(updates.isFeatured);
     }
@@ -369,25 +452,35 @@ export async function updateArticleRecord(id, updates) {
     } else if (nextStatus === 'Draft') {
       doc.publishedAt = null;
     }
+
     doc.status = nextStatus;
 
     await doc.save();
     return doc.toJSON();
   }
 
-  const index = articles.findIndex((article) => article.id === id);
+  const index = articles.findIndex(
+    (article) =>
+      article.id === id &&
+      (!ownerId || String(article.authorId || '') === String(ownerId))
+  );
+
   if (index === -1) return null;
 
   const existing = articles[index];
   const now = new Date().toISOString();
+
   const nextTitle =
     updates.title !== undefined ? updates.title.trim() : existing.title;
+
   const nextContent =
     updates.content !== undefined ? updates.content.trim() : existing.content;
+
   const nextStatus =
     updates.status !== undefined ? updates.status : existing.status;
 
   let nextPublishedAt = existing.publishedAt;
+
   if (nextStatus === 'Published' && !existing.publishedAt) {
     nextPublishedAt = now;
   } else if (nextStatus === 'Draft') {
@@ -402,9 +495,12 @@ export async function updateArticleRecord(id, updates) {
         ? await generateUniqueSlug(nextTitle, id)
         : existing.slug,
     summary:
-      updates.summary !== undefined ? updates.summary.trim() : existing.summary,
+      updates.summary !== undefined
+        ? updates.summary.trim()
+        : existing.summary,
     content: nextContent,
-    category: updates.category !== undefined ? updates.category : existing.category,
+    category:
+      updates.category !== undefined ? updates.category : existing.category,
     imageUrl:
       updates.imageUrl !== undefined
         ? updates.imageUrl.trim()
@@ -432,15 +528,29 @@ export async function updateArticleRecord(id, updates) {
   return updated;
 }
 
-export async function deleteArticleRecord(id) {
+export async function deleteArticleRecord(id, ownerId) {
   if (isDbConnected()) {
     if (!mongoose.isValidObjectId(id)) return null;
-    const doc = await Article.findByIdAndDelete(id);
+
+    // Delete only if the article belongs to this admin.
+    const filter = { _id: id };
+
+    if (ownerId) {
+      filter.authorId = ownerId;
+    }
+
+    const doc = await Article.findOneAndDelete(filter);
     return doc ? doc.toJSON() : null;
   }
 
-  const index = articles.findIndex((article) => article.id === id);
+  const index = articles.findIndex(
+    (article) =>
+      article.id === id &&
+      (!ownerId || String(article.authorId || '') === String(ownerId))
+  );
+
   if (index === -1) return null;
+
   const [removed] = articles.splice(index, 1);
   return removed;
 }

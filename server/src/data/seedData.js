@@ -198,6 +198,9 @@ export function createSeedArticles() {
       createdAt: '2026-12-14T09:00:00.000Z',
       updatedAt: '2026-12-14T09:00:00.000Z',
     },
-  ];
+  ].map((article) => ({
+    ...article,
+    authorId: 'user-admin-1',
+  }));
 }
 

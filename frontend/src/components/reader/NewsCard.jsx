@@ -3,14 +3,13 @@ import { Link } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 
 function NewsCard({ article }) {
-
   const articleId = article._id || article.id;
 
   const formattedDate = article.publishedAt
     ? new Date(article.publishedAt).toLocaleDateString('en-IN', {
         day: 'numeric',
         month: 'short',
-        year: 'numeric'
+        year: 'numeric',
       })
     : 'Recently published';
 
@@ -19,16 +18,26 @@ function NewsCard({ article }) {
 
       {/* News Image */}
       <Link to={`/article/${articleId}`} className="news-card-image">
-        {article.imageUrl ? (
-          <img
-            src={article.imageUrl}
-            alt={article.title}
-          />
-        ) : (
-          <div className="news-image-placeholder">
-            NEWS.MEDIA
-          </div>
-        )}
+        <img
+          src={article.imageUrl || undefined}
+          alt={article.title}
+          style={{
+            display: article.imageUrl ? 'block' : 'none',
+          }}
+          onError={(event) => {
+            event.currentTarget.style.display = 'none';
+            event.currentTarget.nextElementSibling.style.display = 'flex';
+          }}
+        />
+
+        <div
+          className="news-image-placeholder"
+          style={{
+            display: article.imageUrl ? 'none' : 'flex',
+          }}
+        >
+          NEWS.MEDIA
+        </div>
       </Link>
 
       {/* News Information */}
