@@ -30,6 +30,8 @@ function Home() {
         setLoading(true);
         setError('');
 
+        await articleService.getLiveArticles().catch(() => null);
+
         const [latestData, trendingData, featuredData] = await Promise.all([
           articleService.getAllArticles({ sort: 'latest', limit: 30 }),
           articleService.getAllArticles({ sort: 'trending', limit: 6 }),

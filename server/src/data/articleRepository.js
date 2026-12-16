@@ -275,6 +275,12 @@ export async function createArticleRecord(data) {
     : estimateReadTime(data.content);
   const tags = normalizeTags(data.tags);
 
+  const publishedAtValue = isPublished
+    ? data.publishedAt
+      ? new Date(data.publishedAt)
+      : new Date()
+    : null;
+
   if (isDbConnected()) {
     const doc = await Article.create({
       title: data.title.trim(),
@@ -283,6 +289,8 @@ export async function createArticleRecord(data) {
       content: data.content.trim(),
       category: data.category,
       imageUrl: (data.imageUrl || '').trim(),
+      sourceUrl: (data.sourceUrl || '').trim(),
+      externalId: data.externalId || null,
       author: (data.author || 'NEWS.MEDIA Editorial Team').trim(),
       authorId: mongoose.isValidObjectId(data.authorId) ? data.authorId : null,
       tags,
@@ -290,7 +298,7 @@ export async function createArticleRecord(data) {
       isFeatured: Boolean(data.isFeatured),
       views: 0,
       readTime,
-      publishedAt: isPublished ? new Date() : null,
+      publishedAt: publishedAtValue,
     });
     return doc.toJSON();
   }
@@ -304,13 +312,15 @@ export async function createArticleRecord(data) {
     content: data.content.trim(),
     category: data.category,
     imageUrl: (data.imageUrl || '').trim(),
+    sourceUrl: (data.sourceUrl || '').trim(),
+    externalId: data.externalId || null,
     author: (data.author || 'NEWS.MEDIA Editorial Team').trim(),
     tags,
     status: isPublished ? 'Published' : 'Draft',
     isFeatured: Boolean(data.isFeatured),
     views: 0,
     readTime,
-    publishedAt: isPublished ? now : null,
+    publishedAt: publishedAtValue ? publishedAtValue.toISOString() : null,
     createdAt: now,
     updatedAt: now,
   };
@@ -433,4 +443,46 @@ export async function deleteArticleRecord(id) {
   if (index === -1) return null;
   const [removed] = articles.splice(index, 1);
   return removed;
+}
+
+export async function upsertSyncedArticles(items = []) {
+  let inserted = 0;
+  let skipped = 0;
+  const syncedArticles = [];
+
+  for (const item of items) {
+    const baseSlug = slugify(item.title);
+    let existing = null;
+
+    if (isDbConnected()) {
+      const orClauses = [{ slug: baseSlug }];
+      if (item.externalId) {
+        orClauses.unshift({ externalId: item.externalId });
+      }
+      const found = await Article.findOne({ $or: orClauses });
+      existing = found ? found.toJSON() : null;
+    } else {
+      existing =
+        articles.find(
+          (article) =>
+            (item.externalId && article.externalId === item.externalId) ||
+            article.slug === baseSlug
+        ) || null;
+    }
+
+    if (existing) {
+      skipped += 1;
+      syncedArticles.push(existing);
+    } else {
+      const created = await createArticleRecord(item);
+      inserted += 1;
+      syncedArticles.push(created);
+    }
+  }
+
+  return {
+    inserted,
+    skipped,
+    articles: syncedArticles,
+  };
 }

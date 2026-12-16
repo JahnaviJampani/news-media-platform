@@ -7,6 +7,7 @@ import {
   Trash2,
   Eye,
   Filter,
+  RefreshCw,
 } from 'lucide-react';
 import Loader from '../../components/common/Loader';
 import articleService from '../../services/articleService';
@@ -23,7 +24,9 @@ function formatShortDate(dateValue) {
 function ManageArticles() {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState('');
+  const [syncMessage, setSyncMessage] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -93,6 +96,28 @@ function ManageArticles() {
     }
   };
 
+  const handleSyncLiveNews = async () => {
+    try {
+      setSyncing(true);
+      setError('');
+      setSyncMessage('');
+
+      const syncPayload =
+        categoryFilter !== 'All' ? { category: categoryFilter } : {};
+      const syncResult = await articleService.syncLiveNews(syncPayload);
+      const refreshed = await articleService.getAdminArticles({ limit: 50 });
+
+      setArticles(refreshed.articles || []);
+      setSyncMessage(syncResult.message || 'Live news synced successfully.');
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Unable to sync live news right now.'
+      );
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this article?'
@@ -121,12 +146,28 @@ function ManageArticles() {
           <p>View, search, edit and manage your news articles.</p>
         </div>
 
-        <Link to="/admin/create" className="dashboard-create-button">
-          <Plus size={18} />
-          Create Article
-        </Link>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="dashboard-create-button"
+            style={{ border: 'none' }}
+            onClick={handleSyncLiveNews}
+            disabled={syncing}
+          >
+            <RefreshCw size={18} />
+            {syncing ? 'Syncing...' : 'Sync Live News'}
+          </button>
+
+          <Link to="/admin/create" className="dashboard-create-button">
+            <Plus size={18} />
+            Create Article
+          </Link>
+        </div>
       </div>
 
+      {syncMessage && (
+        <div className="create-article-message">{syncMessage}</div>
+      )}
       {error && <p className="auth-error">{error}</p>}
 
       {loading ? (

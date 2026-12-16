@@ -10,6 +10,16 @@ const getAllArticles = async (params = {}) => {
   return response.data;
 };
 
+const getLiveArticles = async (params = {}) => {
+  const response = await api.get('/articles/live', { params });
+  return response.data;
+};
+
+const syncLiveNews = async (payload = {}) => {
+  const response = await api.post('/articles/sync', payload);
+  return response.data;
+};
+
 const getAdminArticles = async (params = {}) => {
   const response = await api.get('/articles/admin/all', { params });
   return response.data;
@@ -43,6 +53,8 @@ const deleteArticle = async (id) => {
 const articleService = {
   getCategories,
   getAllArticles,
+  getLiveArticles,
+  syncLiveNews,
   getAdminArticles,
   getArticleById,
   createArticle,

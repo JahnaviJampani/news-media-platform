@@ -123,7 +123,24 @@ function ArticleDetails() {
           </div>
 
           <div className="article-footer">
-            <span>Published by NEWS.MEDIA</span>
+            <span>
+              Published by NEWS.MEDIA
+              {article.sourceUrl && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a
+                    href={article.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="read-more"
+                    style={{ display: 'inline-flex', marginLeft: '6px' }}
+                  >
+                    Read Original Source
+                  </a>
+                </>
+              )}
+            </span>
             <Link to="/" className="read-more">
               <ArrowLeft size={16} /> Back to Latest News
             </Link>

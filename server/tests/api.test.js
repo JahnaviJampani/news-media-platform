@@ -5,6 +5,7 @@ import { resetArticles } from '../src/data/articleRepository.js';
 import { resetUsers } from '../src/data/userRepository.js';
 import Article from '../src/models/Article.js';
 import User from '../src/models/User.js';
+import { clearNewsDataCache } from '../src/services/newsDataService.js';
 
 let server;
 let baseUrl;
@@ -344,6 +345,104 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     });
     assert.equal(viewOverrideAttempt.status, 200);
     assert.equal(viewOverrideAttempt.data.article.views, 1420);
+  });
+
+  it('fetches, caches, and deduplicates live NewsData.io articles', async () => {
+    const originalFetch = globalThis.fetch;
+    const originalKey = process.env.NEWSDATA_API_KEY;
+    clearNewsDataCache();
+
+    try {
+      delete process.env.NEWSDATA_API_KEY;
+      const missingKey = await request('/articles/live');
+      assert.equal(missingKey.status, 503);
+
+      process.env.NEWSDATA_API_KEY = 'test-key';
+      let externalCalls = 0;
+
+      globalThis.fetch = async (url, options) => {
+        if (String(url).startsWith('https://newsdata.io/')) {
+          externalCalls += 1;
+          return {
+            ok: true,
+            status: 200,
+            async json() {
+              return {
+                status: 'success',
+                results: [
+                  {
+                    article_id: 'nd-101',
+                    title: 'Live AI Chip Breakthrough Announced',
+                    description: 'Engineers unveil next-gen processor.',
+                    content: 'ONLY AVAILABLE IN PAID PLANS',
+                    image_url: 'https://example.com/chip.jpg',
+                    link: 'https://example.com/live-ai-chip',
+                    source_name: 'Tech Wire',
+                    category: ['technology'],
+                    keywords: ['ai', 'chips'],
+                    pubDate: '2026-12-16 06:00:00',
+                  },
+                ],
+              };
+            },
+          };
+        }
+        return originalFetch(url, options);
+      };
+
+      const firstLive = await request('/articles/live?category=Technology');
+      assert.equal(firstLive.status, 200);
+      assert.equal(firstLive.data.articles.length, 1);
+      assert.equal(firstLive.data.inserted, 1);
+      assert.equal(firstLive.data.cached, false);
+      assert.equal(externalCalls, 1);
+
+      const secondLive = await request('/articles/live?category=Technology');
+      assert.equal(secondLive.status, 200);
+      assert.equal(secondLive.data.cached, true);
+      assert.equal(secondLive.data.inserted, 0);
+      assert.equal(externalCalls, 1);
+
+      const liveDetail = await request(
+        `/articles/${firstLive.data.articles[0].id}`
+      );
+      assert.equal(liveDetail.status, 200);
+      assert.ok(
+        !liveDetail.data.article.content.includes('ONLY AVAILABLE IN PAID')
+      );
+      assert.equal(
+        liveDetail.data.article.sourceUrl,
+        'https://example.com/live-ai-chip'
+      );
+
+      const adminLogin = await request('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'admin@newsmedia.com',
+          password: 'Admin@1234',
+        }),
+      });
+      const syncRes = await request('/articles/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminLogin.data.token}`,
+        },
+        body: JSON.stringify({ category: 'Technology' }),
+      });
+      assert.equal(syncRes.status, 200);
+      assert.equal(syncRes.data.inserted, 0);
+      assert.equal(syncRes.data.skipped, 1);
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalKey === undefined) {
+        delete process.env.NEWSDATA_API_KEY;
+      } else {
+        process.env.NEWSDATA_API_KEY = originalKey;
+      }
+      clearNewsDataCache();
+    }
   });
 });
 

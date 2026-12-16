@@ -23,6 +23,7 @@ function Search() {
 
     try {
       setLoading(true);
+      await articleService.getLiveArticles({ q: query }).catch(() => null);
       const data = await articleService.getAllArticles({
         q: query,
         limit: 20,

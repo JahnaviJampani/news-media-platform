@@ -78,6 +78,10 @@ function Categories() {
     const loadCategoryArticles = async () => {
       setLoading(true);
       try {
+        await articleService
+          .getLiveArticles({ category: selectedCategory })
+          .catch(() => null);
+
         const data = await articleService.getAllArticles({
           category: selectedCategory,
           limit: 20,

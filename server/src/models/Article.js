@@ -36,6 +36,17 @@ const articleSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    sourceUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    externalId: {
+      type: String,
+      trim: true,
+      default: null,
+      index: true,
+    },
     author: {
       type: String,
       trim: true,

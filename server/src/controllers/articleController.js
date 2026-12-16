@@ -6,7 +6,9 @@ import {
   incrementArticleViews,
   listArticles,
   updateArticleRecord,
+  upsertSyncedArticles,
 } from '../data/articleRepository.js';
+import { fetchFromNewsData } from '../services/newsDataService.js';
 
 function normalizeStatus(status) {
   if (!status) return undefined;
@@ -112,6 +114,47 @@ function toFeedSummary(article) {
 
 export async function getCategories(_req, res) {
   return res.status(200).json({ categories: CATEGORIES });
+}
+
+export async function getLiveNews(req, res, next) {
+  try {
+    const { category, q, search } = req.query;
+    const { articles: fetched, cached } = await fetchFromNewsData({
+      category,
+      q: q ?? search,
+    });
+    const synced = await upsertSyncedArticles(fetched);
+
+    return res.status(200).json({
+      articles: synced.articles.map(toFeedSummary),
+      cached,
+      inserted: synced.inserted,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function syncLiveNews(req, res, next) {
+  try {
+    const { category, q, force } = req.body || {};
+    const { articles: fetched, cached } = await fetchFromNewsData({
+      category,
+      q,
+      force: force !== false,
+    });
+    const synced = await upsertSyncedArticles(fetched);
+
+    return res.status(200).json({
+      message: `Synced ${synced.inserted} new articles (${synced.skipped} already existed).`,
+      inserted: synced.inserted,
+      skipped: synced.skipped,
+      cached,
+      articles: synced.articles,
+    });
+  } catch (error) {
+    return next(error);
+  }
 }
 
 export async function getArticles(req, res, next) {
