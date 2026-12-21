@@ -60,6 +60,21 @@ function createSmtpTransport() {
   return nodemailer.createTransport(transportConfig);
 }
 
+async function sendViaWebhook({ to, name, subject, html, text }) {
+  const response = await fetch(process.env.MAIL_WEBHOOK_URL.trim(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to, name: name || 'Reader', subject, html, text }),
+  });
+
+  if (!response.ok) {
+    const bodyText = await response.text();
+    throw new Error(`Mail webhook error (${response.status}): ${bodyText}`);
+  }
+
+  return { mode: 'webhook-https', messageId: 'sent' };
+}
+
 async function sendViaBrevo({ fromAddress, to, name, subject, html, text }) {
   const sender = parseFromHeader(fromAddress);
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -188,6 +203,10 @@ export async function sendPasswordResetEmail({
       html,
     });
     return { mode: 'test', messageId: info?.messageId || 'test-message' };
+  }
+
+  if (process.env.MAIL_WEBHOOK_URL?.trim()) {
+    return sendViaWebhook({ to, name, subject, html, text });
   }
 
   if (process.env.BREVO_API_KEY?.trim()) {

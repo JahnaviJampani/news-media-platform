@@ -651,5 +651,51 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
       else process.env.CLIENT_URL = originalClientUrl;
     }
   });
+
+  it('sends password reset email via HTTPS mail webhook without third-party API key', async () => {
+    const originalFetch = globalThis.fetch;
+    const originalWebhook = process.env.MAIL_WEBHOOK_URL;
+    const originalClientUrl = process.env.CLIENT_URL;
+
+    process.env.MAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/test-id/exec';
+    process.env.CLIENT_URL = 'https://news-media-platform-1.onrender.com';
+
+    let capturedRequest = null;
+    globalThis.fetch = async (url, options = {}) => {
+      if (String(url) === 'https://script.google.com/macros/s/test-id/exec') {
+        capturedRequest = { url, body: JSON.parse(options.body) };
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return originalFetch(url, options);
+    };
+
+    try {
+      const res = await request('/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://news-media-platform-1.onrender.com',
+        },
+        body: JSON.stringify({ email: 'reader@newsmedia.com' }),
+      });
+      assert.equal(res.status, 200);
+      assert.ok(capturedRequest);
+      assert.equal(capturedRequest.body.to, 'reader@newsmedia.com');
+      assert.ok(
+        capturedRequest.body.html.includes(
+          'https://news-media-platform-1.onrender.com/reset-password/'
+        )
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalWebhook === undefined) delete process.env.MAIL_WEBHOOK_URL;
+      else process.env.MAIL_WEBHOOK_URL = originalWebhook;
+      if (originalClientUrl === undefined) delete process.env.CLIENT_URL;
+      else process.env.CLIENT_URL = originalClientUrl;
+    }
+  });
 });
 
