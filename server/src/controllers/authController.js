@@ -267,9 +267,16 @@ export async function forgotPassword(req, res, next) {
       return res.status(200).json(payload);
     } catch (mailError) {
       await setPasswordResetToken(user.id, null, null);
-      console.error('Forgot password email failed:', mailError.message);
+      console.error('Forgot password email failed:', {
+        code: mailError.code,
+        responseCode: mailError.responseCode,
+        message: mailError.message,
+      });
       return res.status(500).json({
-        message: 'Unable to send reset email right now. Please check email settings or try again later.',
+        message:
+          process.env.NODE_ENV === 'development'
+            ? `Email error: ${mailError.message}`
+            : 'Unable to send reset email right now. Please check email settings or try again later.',
       });
     }
   } catch (error) {

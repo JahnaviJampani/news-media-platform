@@ -19,6 +19,18 @@ export function isSmtpConfigured() {
   return Boolean((user && pass) || (host && pass) || (service && user && pass));
 }
 
+function parseFromHeader(rawFrom) {
+  const trimmed = String(rawFrom || '').trim();
+  const match = trimmed.match(/^(.*)<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim().replace(/^"|"$/g, '') || 'NEWS.MEDIA',
+      email: match[2].trim(),
+    };
+  }
+  return { name: 'NEWS.MEDIA', email: trimmed };
+}
+
 function createSmtpTransport() {
   const port = Number(process.env.SMTP_PORT) || 587;
   const secure =
@@ -27,6 +39,7 @@ function createSmtpTransport() {
       : port === 465;
 
   const transportConfig = {
+    family: 4,
     auth: {
       user: process.env.SMTP_USER?.trim(),
       pass: process.env.SMTP_PASS?.trim(),
@@ -45,6 +58,57 @@ function createSmtpTransport() {
   }
 
   return nodemailer.createTransport(transportConfig);
+}
+
+async function sendViaBrevo({ fromAddress, to, name, subject, html, text }) {
+  const sender = parseFromHeader(fromAddress);
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'api-key': process.env.BREVO_API_KEY.trim(),
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to, name: name || to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+
+  if (!response.ok) {
+    const bodyText = await response.text();
+    throw new Error(`Brevo API error (${response.status}): ${bodyText}`);
+  }
+
+  const data = await response.json().catch(() => ({}));
+  return { mode: 'brevo-https', messageId: data.messageId || 'sent' };
+}
+
+async function sendViaResend({ fromAddress, to, subject, html, text }) {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.RESEND_API_KEY.trim()}`,
+    },
+    body: JSON.stringify({
+      from: fromAddress,
+      to: [to],
+      subject,
+      html,
+      text,
+    }),
+  });
+
+  if (!response.ok) {
+    const bodyText = await response.text();
+    throw new Error(`Resend API error (${response.status}): ${bodyText}`);
+  }
+
+  const data = await response.json().catch(() => ({}));
+  return { mode: 'resend-https', messageId: data.id || 'sent' };
 }
 
 function buildPasswordResetEmail({ name, resetUrl, expiresInMinutes }) {
@@ -126,9 +190,17 @@ export async function sendPasswordResetEmail({
     return { mode: 'test', messageId: info?.messageId || 'test-message' };
   }
 
+  if (process.env.BREVO_API_KEY?.trim()) {
+    return sendViaBrevo({ fromAddress, to, name, subject, html, text });
+  }
+
+  if (process.env.RESEND_API_KEY?.trim()) {
+    return sendViaResend({ fromAddress, to, subject, html, text });
+  }
+
   if (!isSmtpConfigured()) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('SMTP email service is not configured on the server.');
+      throw new Error('Email service is not configured on the server.');
     }
 
     console.info(`[DEV EMAIL FALLBACK] Password reset link for ${to}: ${resetUrl}`);
@@ -146,4 +218,3 @@ export async function sendPasswordResetEmail({
 
   return { mode: 'smtp', messageId: info?.messageId || 'sent' };
 }
-

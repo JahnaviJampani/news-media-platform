@@ -600,5 +600,56 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
       }
     }
   });
+
+  it('sends password reset email via Brevo HTTPS API when BREVO_API_KEY is set', async () => {
+    const originalFetch = globalThis.fetch;
+    const originalBrevo = process.env.BREVO_API_KEY;
+    const originalFrom = process.env.SMTP_FROM;
+    const originalClientUrl = process.env.CLIENT_URL;
+
+    process.env.BREVO_API_KEY = 'test-brevo-key';
+    process.env.SMTP_FROM = 'NEWS.MEDIA <sender@example.com>';
+    process.env.CLIENT_URL = 'https://news-media-platform-1.onrender.com';
+
+    let capturedRequest = null;
+    globalThis.fetch = async (url, options = {}) => {
+      if (String(url) === 'https://api.brevo.com/v3/smtp/email') {
+        capturedRequest = { url, body: JSON.parse(options.body) };
+        return new Response(JSON.stringify({ messageId: 'brevo-123' }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return originalFetch(url, options);
+    };
+
+    try {
+      const res = await request('/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://news-media-platform-1.onrender.com',
+        },
+        body: JSON.stringify({ email: 'reader@newsmedia.com' }),
+      });
+      assert.equal(res.status, 200);
+      assert.ok(capturedRequest);
+      assert.equal(capturedRequest.body.sender.email, 'sender@example.com');
+      assert.equal(capturedRequest.body.to[0].email, 'reader@newsmedia.com');
+      assert.ok(
+        capturedRequest.body.textContent.includes(
+          'https://news-media-platform-1.onrender.com/reset-password/'
+        )
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalBrevo === undefined) delete process.env.BREVO_API_KEY;
+      else process.env.BREVO_API_KEY = originalBrevo;
+      if (originalFrom === undefined) delete process.env.SMTP_FROM;
+      else process.env.SMTP_FROM = originalFrom;
+      if (originalClientUrl === undefined) delete process.env.CLIENT_URL;
+      else process.env.CLIENT_URL = originalClientUrl;
+    }
+  });
 });
 
