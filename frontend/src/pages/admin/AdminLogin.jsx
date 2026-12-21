@@ -87,7 +87,12 @@ function AdminLogin() {
             />
           </div>
 
-          <label htmlFor="admin-password">Password</label>
+          <div className="auth-label-row">
+            <label htmlFor="admin-password">Password</label>
+            <Link to="/forgot-password?role=admin" className="auth-forgot-link">
+              Forgot password?
+            </Link>
+          </div>
           <div className="auth-input-wrapper">
             <LockKeyhole size={19} />
             <input

@@ -6,6 +6,10 @@ import { resetUsers } from '../src/data/userRepository.js';
 import Article from '../src/models/Article.js';
 import User from '../src/models/User.js';
 import { clearNewsDataCache } from '../src/services/newsDataService.js';
+import {
+  resetEmailTransporter,
+  setEmailTransporterForTest,
+} from '../src/services/emailService.js';
 
 let server;
 let baseUrl;
@@ -477,6 +481,123 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
         process.env.NEWSDATA_API_KEY = originalKey;
       }
       clearNewsDataCache();
+    }
+  });
+
+  it('handles forgot-password and reset-password for both local and deployment origins', async () => {
+    const sentEmails = [];
+    setEmailTransporterForTest({
+      async sendMail(mailOptions) {
+        sentEmails.push(mailOptions);
+        return { messageId: 'mock-msg-id' };
+      },
+    });
+
+    const originalClientUrl = process.env.CLIENT_URL;
+    process.env.CLIENT_URL =
+      'http://localhost:5173,https://news-media-platform-1.onrender.com';
+
+    try {
+      const invalidEmail = await request('/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'not-an-email' }),
+      });
+      assert.equal(invalidEmail.status, 400);
+
+      const unknownUser = await request('/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'missing@example.com' }),
+      });
+      assert.equal(unknownUser.status, 200);
+      assert.equal(sentEmails.length, 0);
+
+      // 1. Trigger from local frontend origin
+      const localReq = await request('/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://localhost:5173',
+        },
+        body: JSON.stringify({ email: 'reader@newsmedia.com' }),
+      });
+      assert.equal(localReq.status, 200);
+      assert.equal(sentEmails.length, 1);
+      assert.equal(sentEmails[0].to, 'reader@newsmedia.com');
+      assert.ok(
+        sentEmails[0].text.includes('http://localhost:5173/reset-password/')
+      );
+
+      // 2. Trigger from deployed frontend origin
+      const deployReq = await request('/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://news-media-platform-1.onrender.com',
+        },
+        body: JSON.stringify({ email: 'reader@newsmedia.com' }),
+      });
+      assert.equal(deployReq.status, 200);
+      assert.equal(sentEmails.length, 2);
+      const match = sentEmails[1].text.match(
+        /https:\/\/news-media-platform-1\.onrender\.com\/reset-password\/([a-f0-9]+)/
+      );
+      assert.ok(match, 'Expected deployment reset link with token');
+      const token = match[1];
+
+      // Bad token fails
+      const badReset = await request('/auth/reset-password/invalid-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'NewPassword@123' }),
+      });
+      assert.equal(badReset.status, 400);
+
+      // Valid token resets password
+      const okReset = await request(`/auth/reset-password/${token}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'NewPassword@123' }),
+      });
+      assert.equal(okReset.status, 200);
+
+      // Reusing same token fails
+      const replayReset = await request(`/auth/reset-password/${token}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'AnotherPassword@123' }),
+      });
+      assert.equal(replayReset.status, 400);
+
+      // Old password fails, new password succeeds
+      const oldLogin = await request('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'reader@newsmedia.com',
+          password: 'Reader@1234',
+        }),
+      });
+      assert.equal(oldLogin.status, 401);
+
+      const newLogin = await request('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'reader@newsmedia.com',
+          password: 'NewPassword@123',
+        }),
+      });
+      assert.equal(newLogin.status, 200);
+      assert.ok(newLogin.data.token);
+    } finally {
+      resetEmailTransporter();
+      if (originalClientUrl === undefined) {
+        delete process.env.CLIENT_URL;
+      } else {
+        process.env.CLIENT_URL = originalClientUrl;
+      }
     }
   });
 });

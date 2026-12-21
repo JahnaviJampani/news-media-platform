@@ -25,12 +25,24 @@ const getCurrentUser = async () => {
   return response.data;
 };
 
+const forgotPassword = async (email) => {
+  const response = await api.post('/auth/forgot-password', { email });
+  return response.data;
+};
+
+const resetPassword = async (token, password) => {
+  const response = await api.post(`/auth/reset-password/${token}`, { password });
+  return response.data;
+};
+
 const authService = {
   register,
   adminRegister,
   login,
   logout,
   getCurrentUser,
+  forgotPassword,
+  resetPassword,
 };
 
 export default authService;

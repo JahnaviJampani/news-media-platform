@@ -118,7 +118,12 @@ function Login() {
               />
             </div>
 
-            <label htmlFor="login-password">Password</label>
+            <div className="auth-label-row">
+              <label htmlFor="login-password">Password</label>
+              <Link to="/forgot-password" className="auth-forgot-link">
+                Forgot password?
+              </Link>
+            </div>
             <div className="auth-input-wrapper">
               <LockKeyhole size={19} />
               <input

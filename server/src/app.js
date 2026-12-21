@@ -10,9 +10,13 @@ const app = express();
 
 app.disable('x-powered-by');
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const allowedOrigins = (
+  [process.env.CLIENT_URL, process.env.FRONTEND_URL]
+    .filter(Boolean)
+    .join(',') || 'http://localhost:5173'
+)
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use((_req, res, next) => {

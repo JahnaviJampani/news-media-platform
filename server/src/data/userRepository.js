@@ -67,3 +67,70 @@ export async function createUser({ name, email, password, role = 'user' }) {
   users.push(user);
   return user;
 }
+
+export async function setPasswordResetToken(userId, tokenHash, expiresAt) {
+  if (isDbConnected()) {
+    if (!mongoose.isValidObjectId(userId)) return null;
+    const doc = await User.findByIdAndUpdate(
+      userId,
+      {
+        resetPasswordToken: tokenHash || undefined,
+        resetPasswordExpires: expiresAt || undefined,
+      },
+      { new: true }
+    );
+    return doc ? doc.toJSON() : null;
+  }
+
+  const user = users.find((item) => item.id === userId);
+  if (!user) return null;
+
+  user.resetPasswordToken = tokenHash || null;
+  user.resetPasswordExpires = expiresAt ? new Date(expiresAt).toISOString() : null;
+  user.updatedAt = new Date().toISOString();
+  return user;
+}
+
+export async function findUserByResetTokenHash(tokenHash) {
+  if (!tokenHash) return null;
+
+  if (isDbConnected()) {
+    const doc = await User.findOne({
+      resetPasswordToken: tokenHash,
+      resetPasswordExpires: { $gt: new Date() },
+    });
+    return doc ? doc.toJSON() : null;
+  }
+
+  const now = Date.now();
+  return (
+    users.find(
+      (item) =>
+        item.resetPasswordToken === tokenHash &&
+        item.resetPasswordExpires &&
+        new Date(item.resetPasswordExpires).getTime() > now
+    ) || null
+  );
+}
+
+export async function updateUserPasswordAndClearReset(userId, newPassword) {
+  if (isDbConnected()) {
+    if (!mongoose.isValidObjectId(userId)) return null;
+    const doc = await User.findById(userId).select('+password +resetPasswordToken +resetPasswordExpires');
+    if (!doc) return null;
+    doc.password = newPassword;
+    doc.resetPasswordToken = undefined;
+    doc.resetPasswordExpires = undefined;
+    await doc.save();
+    return doc.toJSON();
+  }
+
+  const user = users.find((item) => item.id === userId);
+  if (!user) return null;
+
+  user.passwordHash = await bcrypt.hash(String(newPassword), 10);
+  user.resetPasswordToken = null;
+  user.resetPasswordExpires = null;
+  user.updatedAt = new Date().toISOString();
+  return user;
+}
