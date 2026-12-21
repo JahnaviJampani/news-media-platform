@@ -1,3 +1,11 @@
+/* =================================
+   NEWS.MEDIA - RESPONSIVE STYLES
+================================= */
+
+/* =================================
+   GENERAL RESPONSIVE STYLES
+================================= */
+
 @media screen and (max-width: 1024px) {
   .container {
     width: 94%;
@@ -78,6 +86,10 @@
   }
 }
 
+/* =================================
+   FOOTER
+================================= */
+
 @media screen and (max-width: 768px) {
   .footer-container {
     grid-template-columns: 1fr 1fr;
@@ -99,6 +111,10 @@
     padding-top: 35px;
   }
 }
+
+/* =================================
+   ADMIN SIDEBAR
+================================= */
 
 @media screen and (max-width: 768px) {
   .admin-sidebar {
@@ -152,6 +168,10 @@
   }
 }
 
+/* =================================
+   ADMIN NAVBAR
+================================= */
+
 @media screen and (max-width: 768px) {
   .admin-navbar {
     padding: 0 18px;
@@ -192,6 +212,10 @@
   }
 }
 
+/* =================================
+   CATEGORY NAVIGATION
+================================= */
+
 @media screen and (max-width: 768px) {
   .category-container {
     justify-content: flex-start;
@@ -217,6 +241,10 @@
   }
 }
 
+/* =================================
+   NEWS FEED
+================================= */
+
 @media screen and (max-width: 1024px) {
   .news-feed-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -239,6 +267,11 @@
   }
 }
 
+/* =================================
+   HOMEPAGE - RESPONSIVE DESIGN
+================================= */
+
+/* TABLETS */
 @media screen and (max-width: 1100px) {
   .home-page > .container {
     padding-top: 15px;
@@ -430,6 +463,10 @@
   }
 }
 
+/* =================================
+   CATEGORIES PAGE
+================================= */
+
 @media screen and (max-width: 900px) {
   .categories-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -460,6 +497,10 @@
     padding: 21px;
   }
 }
+
+/* =================================
+   SEARCH PAGE
+================================= */
 
 @media screen and (max-width: 600px) {
   .search-header {
@@ -498,6 +539,10 @@
     padding: 45px 15px;
   }
 }
+
+/* =================================
+   ARTICLE DETAILS
+================================= */
 
 @media screen and (max-width: 768px) {
   .article-details {
@@ -554,6 +599,21 @@
   }
 }
 
+/* =================================
+   AUTHENTICATION
+================================= */
+
+@media screen and (max-width: 1024px) {
+  .auth-page {
+    padding: 24px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 440px;
+  }
+}
+
 @media screen and (max-width: 860px) {
   .auth-split-card {
     grid-template-columns: 1fr;
@@ -577,12 +637,15 @@
   }
 }
 
-@media screen and (max-width: 480px) {
+@media screen and (max-width: 600px) {
   .auth-page {
+    min-height: 100vh;
     padding: 25px 15px;
   }
 
   .auth-card {
+    width: 100%;
+    max-width: 100%;
     padding: 27px 21px;
   }
 
@@ -606,10 +669,60 @@
     font-size: 24px;
   }
 
+  .auth-heading p {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
   .auth-brand {
     font-size: 19px;
   }
+
+  .auth-password-heading {
+    gap: 8px;
+  }
+
+  .auth-password-heading a {
+    font-size: 12px;
+  }
+
+  .auth-google,
+  .auth-submit {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .auth-divider {
+    margin: 17px 0;
+  }
+
+  .auth-switch {
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .auth-back-home {
+    font-size: 13px;
+  }
 }
+
+@media screen and (max-width: 360px) {
+  .auth-card {
+    padding: 22px 16px;
+  }
+
+  .auth-heading h1 {
+    font-size: 22px;
+  }
+
+  .auth-password-heading {
+    flex-wrap: wrap;
+  }
+}
+
+/* =================================
+   ADMIN DASHBOARD
+================================= */
 
 @media screen and (max-width: 900px) {
   .dashboard-stats {
@@ -658,6 +771,10 @@
   }
 }
 
+/* =================================
+   CREATE ARTICLE
+================================= */
+
 @media screen and (max-width: 900px) {
   .news-form {
     grid-template-columns: 1fr;
@@ -699,6 +816,10 @@
     width: 100%;
   }
 }
+
+/* =================================
+   MANAGE ARTICLES
+================================= */
 
 @media screen and (max-width: 900px) {
   .articles-filters {
@@ -756,6 +877,10 @@
   }
 }
 
+/* =================================
+   404 PAGE
+================================= */
+
 @media screen and (max-width: 480px) {
   .not-found-code {
     font-size: 85px;
@@ -779,8 +904,11 @@
   }
 }
 
-@media screen and (max-width: 900px) {
+/* =================================
+   NAVBAR - TABLET AND MOBILE
+================================= */
 
+@media screen and (max-width: 900px) {
   .navbar-container {
     width: 92%;
     min-height: 68px;
@@ -850,7 +978,6 @@
 }
 
 @media screen and (max-width: 420px) {
-
   .navbar-brand {
     font-size: 17px;
   }
@@ -863,5 +990,4 @@
     padding: 8px 13px;
     font-size: 12px;
   }
-
 }
