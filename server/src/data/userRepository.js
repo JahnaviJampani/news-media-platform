@@ -42,29 +42,42 @@ export async function findUserById(id) {
   return users.find((user) => user.id === id) || null;
 }
 
-export async function createUser({ name, email, password, role = 'user' }) {
+export async function createUser({
+  name,
+  email,
+  password,
+  googleId,
+  role = 'user',
+}) {
   if (isDbConnected()) {
     const doc = await User.create({
       name: name.trim(),
       email: email.trim().toLowerCase(),
       password,
+      googleId,
       role,
     });
     return doc.toJSON();
   }
 
   const now = new Date().toISOString();
-  const passwordHash = await bcrypt.hash(String(password), 10);
+
+  const passwordHash = password
+    ? await bcrypt.hash(String(password), 10)
+    : undefined;
+
   const user = {
     id: `user-${crypto.randomUUID()}`,
     name: name.trim(),
     email: email.trim().toLowerCase(),
     passwordHash,
+    googleId,
     role,
     createdAt: now,
     updatedAt: now,
   };
-  users.push(user);
+
+   users.push(user);
   return user;
 }
 

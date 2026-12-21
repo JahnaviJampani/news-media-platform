@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import {
   Eye,
   EyeOff,
@@ -18,6 +19,7 @@ const LOGIN_BANNER_IMAGE =
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, login } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -26,28 +28,72 @@ function Login() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [success, setSuccess] = useState(
+    location.state?.message || ''
+  );
+
+  const completeLogin = (data) => {
+    if (!data?.user || !data?.token) {
+      throw new Error('Invalid login response.');
+    }
+
+    login(data.user, data.token);
+
+    navigate(
+      data.user.role === 'admin' ? '/admin/dashboard' : '/',
+      { replace: true }
+    );
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     setError('');
+    setSuccess('');
     setSubmitting(true);
 
     try {
-      const data = await authService.login({ email, password });
-      login(data.user, data.token);
-      navigate(data.user?.role === 'admin' ? '/admin/dashboard' : '/');
+      const data = await authService.login({
+        email: email.trim(),
+        password,
+      });
+
+      completeLogin(data);
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Unable to sign in. Please try again.'
+          'Unable to sign in. Please try again.'
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Placeholder until Google OAuth is configured.
-  const handleGoogleLogin = () => {
-    setError('Google sign-in is not configured yet.');
+  const handleGoogleLogin = async (response) => {
+    setError('');
+    setSuccess('');
+
+    if (!response.credential) {
+      setError('Google sign-in failed. Please try again.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      const data = await authService.googleLogin(
+        response.credential
+      );
+
+      completeLogin(data);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          'Google sign-in failed. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -62,31 +108,44 @@ function Login() {
               event.currentTarget.style.display = 'none';
             }}
           />
+
           <div className="auth-side-overlay" />
 
           <div className="auth-side-content">
             <span className="auth-side-badge">
               NEWS.MEDIA • TRUSTED JOURNALISM
             </span>
+
             <h2>Stay Informed With Stories That Matter.</h2>
+
             <p>
-              Sign in to read breaking headlines, trending reports, and curated
-              coverage across Politics, Technology, Business, Science, Sports,
-              and World affairs.
+              Sign in to read breaking headlines, trending
+              reports, and curated coverage across Politics,
+              Technology, Business, Science, Sports, and
+              World affairs.
             </p>
 
             <ul className="auth-side-highlights">
               <li>
                 <Zap size={17} />
-                <span>Real-time global &amp; national updates</span>
+                <span>
+                  Real-time global &amp; national updates
+                </span>
               </li>
+
               <li>
                 <Globe size={17} />
-                <span>9 curated editorial news categories</span>
+                <span>
+                  9 curated editorial news categories
+                </span>
               </li>
+
               <li>
                 <ShieldCheck size={17} />
-                <span>Verified reporting &amp; distraction-free reading</span>
+                <span>
+                  Verified reporting &amp; distraction-free
+                  reading
+                </span>
               </li>
             </ul>
           </div>
@@ -100,16 +159,30 @@ function Login() {
 
           <div className="auth-heading">
             <h1>Welcome Back</h1>
+
             <p>
-              Enter your credentials to access your personalized news feed and
-              editorial platform.
+              Enter your credentials to access your
+              personalized news feed and editorial platform.
             </p>
           </div>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
-            <label htmlFor="login-email">Email Address</label>
+          {success && (
+            <p className="auth-success" role="status">
+              {success}
+            </p>
+          )}
+
+          <form
+            className="auth-form"
+            onSubmit={handleSubmit}
+          >
+            <label htmlFor="login-email">
+              Email Address
+            </label>
+
             <div className="auth-input-wrapper">
               <Mail size={19} />
+
               <input
                 id="login-email"
                 type="email"
@@ -118,20 +191,30 @@ function Login() {
                 onChange={(event) => {
                   setEmail(event.target.value);
                   setError('');
+                  setSuccess('');
                 }}
                 autoComplete="email"
+                disabled={submitting}
                 required
               />
             </div>
 
             <div className="auth-label-row">
-              <label htmlFor="login-password">Password</label>
-              <Link to="/forgot-password" className="auth-forgot-link">
+              <label htmlFor="login-password">
+                Password
+              </label>
+
+              <Link
+                to="/forgot-password"
+                className="auth-forgot-link"
+              >
                 Forgot Password?
               </Link>
             </div>
+
             <div className="auth-input-wrapper">
               <LockKeyhole size={19} />
+
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
@@ -140,23 +223,44 @@ function Login() {
                 onChange={(event) => {
                   setPassword(event.target.value);
                   setError('');
+                  setSuccess('');
                 }}
                 autoComplete="current-password"
+                disabled={submitting}
                 required
               />
+
               <button
                 type="button"
                 className="password-toggle"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() =>
+                  setShowPassword((previous) => !previous)
+                }
+                aria-label={
+                  showPassword
+                    ? 'Hide password'
+                    : 'Show password'
+                }
               >
-                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                {showPassword ? (
+                  <EyeOff size={19} />
+                ) : (
+                  <Eye size={19} />
+                )}
               </button>
             </div>
 
-            {error && <p className="auth-error" role="alert">{error}</p>}
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
 
-            <button type="submit" className="auth-submit" disabled={submitting}>
+            <button
+              type="submit"
+              className="auth-submit"
+              disabled={submitting}
+            >
               {submitting ? 'Signing In...' : 'Sign In'}
             </button>
           </form>
@@ -165,22 +269,27 @@ function Login() {
             <span>OR</span>
           </div>
 
-          <button
-            type="button"
-            className="auth-google"
-            onClick={handleGoogleLogin}
-          >
-            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.97 46.98 31.8 46.98 24.55z" />
-              <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.14.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.86.92 7.5 2.56 10.78l7.97-6.19z" />
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z" />
-            </svg>
-            Continue with Google
-          </button>
+          <div className="google-signup-wrapper">
+            <GoogleLogin
+              onSuccess={handleGoogleLogin}
+              onError={() => {
+                setSuccess('');
+                setError(
+                  'Google sign-in failed. Please try again.'
+                );
+              }}
+              text="continue_with"
+              shape="rectangular"
+              theme="outline"
+              size="large"
+            />
+          </div>
 
           <p className="auth-switch">
-            Don't have an account? <Link to="/register">Create an account</Link>
+            Don't have an account?{' '}
+            <Link to="/register">
+              Create an account
+            </Link>
           </p>
 
           {user && (

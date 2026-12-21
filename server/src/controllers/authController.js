@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import {
   createUser,
   findUserByEmail,
@@ -12,10 +13,14 @@ import {
 import { getJwtSecret } from '../middleware/authMiddleware.js';
 import { sendPasswordResetEmail } from '../services/emailService.js';
 
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 function getCookieOptions() {
   const isProd = process.env.NODE_ENV === 'production';
+
   return {
     httpOnly: true,
     sameSite: isProd ? 'none' : 'lax',
@@ -34,6 +39,7 @@ function signToken(user) {
 
 function sendAuthResponse(res, statusCode, message, user) {
   const token = signToken(user);
+
   res.cookie('token', token, getCookieOptions());
 
   return res.status(statusCode).json({
@@ -42,7 +48,6 @@ function sendAuthResponse(res, statusCode, message, user) {
     user: sanitizeUser(user),
   });
 }
-
 
 export async function register(req, res, next) {
   try {
@@ -85,16 +90,14 @@ export async function register(req, res, next) {
       role: 'user',
     });
 
-    // Remove any existing authentication cookie.
+    // Register the reader without logging them in.
     const { maxAge: _ignored, ...clearOptions } = getCookieOptions();
     res.clearCookie('token', clearOptions);
 
-    // Register the reader without logging them in.
     return res.status(201).json({
       message: 'Account registered successfully.',
       user: sanitizeUser(user),
     });
-
   } catch (error) {
     return next(error);
   }
@@ -103,23 +106,31 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
   try {
     const { email, password } = req.body || {};
+
     const trimmedEmail = String(email || '').trim().toLowerCase();
     const rawPassword = String(password || '');
 
     if (!EMAIL_REGEX.test(trimmedEmail) || !rawPassword) {
-      return res
-        .status(400)
-        .json({ message: 'Valid email and password are required.' });
+      return res.status(400).json({
+        message: 'Valid email and password are required.',
+      });
     }
 
     const user = await findUserByEmail(trimmedEmail);
-    if (!user) {
-      return res.status(401).json({ message: 'Invalid email or password.' });
+
+    // Google-only accounts do not have a local password.
+    if (!user || !user.passwordHash) {
+      return res.status(401).json({
+        message: 'Invalid email or password.',
+      });
     }
 
     const isMatch = await bcrypt.compare(rawPassword, user.passwordHash);
+
     if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid email or password.' });
+      return res.status(401).json({
+        message: 'Invalid email or password.',
+      });
     }
 
     return sendAuthResponse(res, 200, 'Login successful.', user);
@@ -128,13 +139,28 @@ export async function login(req, res, next) {
   }
 }
 
-
 export async function registerAdmin(req, res, next) {
   try {
-    const { name, email, password } = req.body || {};
+    const { name, email, password, inviteCode } = req.body || {};
+
     const trimmedName = String(name || '').trim();
     const trimmedEmail = String(email || '').trim().toLowerCase();
     const rawPassword = String(password || '');
+    const enteredCode = String(inviteCode || '').trim();
+
+    const expectedCode = process.env.ADMIN_INVITE_CODE?.trim();
+
+    if (!expectedCode) {
+      return res.status(500).json({
+        message: 'Admin registration is currently unavailable.',
+      });
+    }
+
+    if (!enteredCode || enteredCode !== expectedCode) {
+      return res.status(403).json({
+        message: 'Invalid admin invitation code.',
+      });
+    }
 
     if (trimmedName.length < 2 || trimmedName.length > 100) {
       return res.status(400).json({
@@ -169,29 +195,32 @@ export async function registerAdmin(req, res, next) {
       role: 'admin',
     });
 
-    return sendAuthResponse(
-      res,
-      201,
-      'Administrator account registered successfully.',
-      user
-    );
+    // Register the admin without automatically logging them in.
+    const { maxAge: _ignored, ...clearOptions } = getCookieOptions();
+    res.clearCookie('token', clearOptions);
+
+    return res.status(201).json({
+      message: 'Administrator account registered successfully.',
+      user: sanitizeUser(user),
+    });
   } catch (error) {
     return next(error);
   }
 }
 
-
 export async function logout(_req, res) {
   const { maxAge: _ignored, ...clearOptions } = getCookieOptions();
+
   res.clearCookie('token', clearOptions);
-  return res.status(200).json({ message: 'Logged out successfully.' });
+
+  return res.status(200).json({
+    message: 'Logged out successfully.',
+  });
 }
 
 export async function getMe(req, res) {
   return res.status(200).json({ user: req.user });
 }
-
-const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 function hashResetToken(rawToken) {
   return crypto.createHash('sha256').update(String(rawToken)).digest('hex');
@@ -201,6 +230,7 @@ function getAllowedClientUrls() {
   const raw = [process.env.FRONTEND_URL, process.env.CLIENT_URL]
     .filter(Boolean)
     .join(',');
+
   return raw
     .split(',')
     .map((u) => u.trim().replace(/\/+$/, ''))
@@ -210,18 +240,22 @@ function getAllowedClientUrls() {
 function resolveFrontendBaseUrl(req) {
   const allowed = getAllowedClientUrls();
   const originHeader = req.get('origin')?.trim().replace(/\/+$/, '');
+
   if (originHeader && allowed.includes(originHeader)) {
     return originHeader;
   }
 
   const refererHeader = req.get('referer')?.trim();
+
   if (refererHeader) {
     try {
       const refOrigin = new URL(refererHeader).origin.replace(/\/+$/, '');
+
       if (allowed.includes(refOrigin)) {
         return refOrigin;
       }
     } catch {
+      // Fall back to the configured frontend URL.
     }
   }
 
@@ -231,8 +265,11 @@ function resolveFrontendBaseUrl(req) {
 export async function forgotPassword(req, res, next) {
   try {
     const trimmedEmail = String(req.body?.email || '').trim().toLowerCase();
+
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      return res.status(400).json({ message: 'Please enter a valid email address.' });
+      return res.status(400).json({
+        message: 'Please enter a valid email address.',
+      });
     }
 
     const user = await findUserByEmail(trimmedEmail);
@@ -261,17 +298,21 @@ export async function forgotPassword(req, res, next) {
       });
 
       const payload = { message: genericMessage };
+
       if (result?.devResetUrl && process.env.NODE_ENV === 'development') {
         payload.devResetUrl = result.devResetUrl;
       }
+
       return res.status(200).json(payload);
     } catch (mailError) {
       await setPasswordResetToken(user.id, null, null);
+
       console.error('Forgot password email failed:', {
         code: mailError.code,
         responseCode: mailError.responseCode,
         message: mailError.message,
       });
+
       return res.status(500).json({
         message:
           process.env.NODE_ENV === 'development'
@@ -290,8 +331,11 @@ export async function resetPassword(req, res, next) {
     const newPassword = String(req.body?.password || '');
 
     if (!rawToken) {
-      return res.status(400).json({ message: 'Reset token is required.' });
+      return res.status(400).json({
+        message: 'Reset token is required.',
+      });
     }
+
     if (newPassword.length < 6 || newPassword.length > 128) {
       return res.status(400).json({
         message: 'Password must be between 6 and 128 characters.',
@@ -312,6 +356,80 @@ export async function resetPassword(req, res, next) {
     return res.status(200).json({
       message: 'Password reset successful. You can now sign in with your new password.',
     });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function googleLogin(req, res, next) {
+  try {
+    const { credential } = req.body || {};
+
+    if (!credential || typeof credential !== 'string') {
+      return res.status(400).json({
+        message: 'Google credential is required.',
+      });
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(500).json({
+        message: 'Google sign-in is not configured.',
+      });
+    }
+
+    let payload;
+
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+
+      payload = ticket.getPayload();
+    } catch {
+      return res.status(401).json({
+        message: 'Invalid Google credential. Please try again.',
+      });
+    }
+
+    if (!payload?.sub || !payload.email || !payload.email_verified) {
+      return res.status(401).json({
+        message: 'A verified Google account is required.',
+      });
+    }
+
+    const email = payload.email.trim().toLowerCase();
+
+    let user = await findUserByEmail(email);
+
+    if (user) {
+      if (user.role !== 'user') {
+        return res.status(403).json({
+          message: 'Please use the administrator login.',
+        });
+      }
+
+      if (user.googleId !== payload.sub) {
+        return res.status(409).json({
+          message:
+            'An account already exists with this email. Please sign in using your password.',
+        });
+      }
+    } else {
+      user = await createUser({
+        name: payload.name || email.split('@')[0],
+        email,
+        googleId: payload.sub,
+        role: 'user',
+      });
+    }
+
+    return sendAuthResponse(
+      res,
+      200,
+      'Google sign-in successful.',
+      user
+    );
   } catch (error) {
     return next(error);
   }

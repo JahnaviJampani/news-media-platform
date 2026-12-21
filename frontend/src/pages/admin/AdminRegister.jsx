@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -9,20 +8,23 @@ import {
   Mail,
   User,
   ShieldCheck,
+  KeyRound,
 } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
 import authService from '../../services/authService';
 
 function AdminRegister() {
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showInviteCode, setShowInviteCode] = useState(false);
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
+
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -41,6 +43,11 @@ function AdminRegister() {
       return;
     }
 
+    if (!inviteCode.trim()) {
+      setError('Please enter your admin invitation code.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -48,8 +55,12 @@ function AdminRegister() {
         name,
         email,
         password,
+        inviteCode: inviteCode.trim(),
       });
 
+      setInviteCode('');
+      setPassword('');
+      setConfirmPassword('');
       setSuccess(true);
     } catch (err) {
       setError(
@@ -197,7 +208,47 @@ function AdminRegister() {
               </button>
             </div>
 
-            {error && <p className="auth-error">{error}</p>}
+            <label htmlFor="admin-invite-code">
+              Admin Invitation Code
+            </label>
+            <div className="auth-input-wrapper">
+              <KeyRound size={19} />
+              <input
+                id="admin-invite-code"
+                type={showInviteCode ? 'text' : 'password'}
+                placeholder="Enter your admin invitation code"
+                value={inviteCode}
+                onChange={(event) => {
+                  setInviteCode(event.target.value);
+                  setError('');
+                }}
+                autoComplete="off"
+                spellCheck={false}
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowInviteCode(!showInviteCode)}
+                aria-label={
+                  showInviteCode
+                    ? 'Hide invitation code'
+                    : 'Show invitation code'
+                }
+              >
+                {showInviteCode ? (
+                  <EyeOff size={19} />
+                ) : (
+                  <Eye size={19} />
+                )}
+              </button>
+            </div>
+
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
@@ -216,11 +267,9 @@ function AdminRegister() {
           </p>
         )}
 
-        {user && (
-          <Link to="/" className="auth-back-home">
-            Back to Home
-          </Link>
-        )}
+        <Link to="/" className="auth-back-home">
+          Back to Home
+        </Link>
       </div>
     </div>
   );

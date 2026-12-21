@@ -271,7 +271,6 @@
    HOMEPAGE - RESPONSIVE DESIGN
 ================================= */
 
-/* TABLETS */
 @media screen and (max-width: 1100px) {
   .home-page > .container {
     padding-top: 15px;
@@ -601,27 +600,58 @@
 
 /* =================================
    AUTHENTICATION
+   Reader & Admin Registration
+   Login Pages
 ================================= */
+
+/* Shared authentication layout */
+
+.auth-page,
+.auth-card,
+.auth-split-card,
+.auth-side-panel,
+.auth-side-content,
+.auth-form-panel {
+  box-sizing: border-box;
+}
+
+.auth-split-card {
+  min-width: 0;
+}
+
+.auth-form-panel {
+  min-width: 0;
+}
+
+/* Small laptops and tablets */
 
 @media screen and (max-width: 1024px) {
   .auth-page {
     padding: 24px;
   }
 
-  .auth-card {
+  .auth-split-card {
+    width: 100%;
+    max-width: 900px;
+  }
+
+  .auth-card:not(.auth-split-card) {
     width: 100%;
     max-width: 440px;
   }
 }
 
+/* Tablets */
+
 @media screen and (max-width: 860px) {
   .auth-split-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
     max-width: 520px;
   }
 
   .auth-side-panel {
-    min-height: 290px;
+    min-height: auto;
   }
 
   .auth-side-content {
@@ -632,33 +662,44 @@
     font-size: 23px;
   }
 
+  .auth-side-highlights {
+    display: none;
+  }
+
   .auth-form-panel {
     padding: 30px 24px;
   }
 }
 
+/* Mobile */
+
 @media screen and (max-width: 600px) {
   .auth-page {
     min-height: 100vh;
-    padding: 25px 15px;
+    padding: 20px 14px;
   }
 
-  .auth-card {
+  .auth-split-card {
     width: 100%;
     max-width: 100%;
-    padding: 27px 21px;
+  }
+
+  .auth-card:not(.auth-split-card) {
+    width: 100%;
+    max-width: 100%;
+    padding: 26px 20px;
   }
 
   .auth-side-panel {
-    min-height: 240px;
+    min-height: auto;
   }
 
   .auth-side-content {
-    padding: 22px 18px;
+    padding: 20px 18px;
   }
 
-  .auth-side-highlights {
-    display: none;
+  .auth-side-content h2 {
+    font-size: 21px;
   }
 
   .auth-form-panel {
@@ -667,6 +708,7 @@
 
   .auth-heading h1 {
     font-size: 24px;
+    line-height: 1.3;
   }
 
   .auth-heading p {
@@ -693,7 +735,7 @@
   }
 
   .auth-divider {
-    margin: 17px 0;
+    margin: 16px 0;
   }
 
   .auth-switch {
@@ -704,11 +746,32 @@
   .auth-back-home {
     font-size: 13px;
   }
+
+  .google-signup-wrapper {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .google-signup-note {
+    font-size: 13px;
+    text-align: center;
+  }
 }
 
+/* Small mobile */
+
 @media screen and (max-width: 360px) {
-  .auth-card {
+  .auth-page {
+    padding: 16px 10px;
+  }
+
+  .auth-card:not(.auth-split-card) {
     padding: 22px 16px;
+  }
+
+  .auth-form-panel {
+    padding: 20px 14px;
   }
 
   .auth-heading h1 {
@@ -717,6 +780,10 @@
 
   .auth-password-heading {
     flex-wrap: wrap;
+  }
+
+  .google-signup-note {
+    font-size: 12px;
   }
 }
 
