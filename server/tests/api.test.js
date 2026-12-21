@@ -70,9 +70,7 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     });
     assert.equal(reg.status, 201);
     assert.equal(reg.data.user.role, 'user');
-    assert.ok(reg.data.token);
-    const setCookie = reg.headers.get('set-cookie');
-    assert.ok(setCookie && setCookie.includes('token='));
+    assert.equal(reg.data.token, undefined);
 
     const dup = await request('/auth/register', {
       method: 'POST',
@@ -85,12 +83,6 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     });
     assert.equal(dup.status, 409);
 
-    const me = await request('/auth/me', {
-      headers: { Authorization: `Bearer ${reg.data.token}` },
-    });
-    assert.equal(me.status, 200);
-    assert.equal(me.data.user.email, 'jane@example.com');
-
     const login = await request('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -101,6 +93,14 @@ describe('NEWS.MEDIA Backend REST API (in-memory)', () => {
     });
     assert.equal(login.status, 200);
     assert.ok(login.data.token);
+    const setCookie = login.headers.get('set-cookie');
+    assert.ok(setCookie && setCookie.includes('token='));
+
+    const me = await request('/auth/me', {
+      headers: { Authorization: `Bearer ${login.data.token}` },
+    });
+    assert.equal(me.status, 200);
+    assert.equal(me.data.user.email, 'jane@example.com');
 
     const logout = await request('/auth/logout', { method: 'POST' });
     assert.equal(logout.status, 200);

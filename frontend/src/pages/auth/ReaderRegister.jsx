@@ -1,59 +1,55 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Newspaper, User, Mail, LockKeyhole } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
+import {
+  Eye,
+  EyeOff,
+  Newspaper,
+  User,
+  Mail,
+  LockKeyhole,
+  CheckCircle,
+} from 'lucide-react';
 import authService from '../../services/authService';
 
 function ReaderRegister() {
   const navigate = useNavigate();
-  const { user, login } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-  });
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((previousData) => ({
-      ...previousData,
-      [name]: value,
-    }));
-
-    setError('');
-  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setError('');
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-
-    if (formData.password.length < 8) {
+    if (password.length < 8) {
       setError('Password must contain at least 8 characters.');
       return;
     }
 
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     setSubmitting(true);
-    setError('');
 
     try {
-      const data = await authService.register({
-        name: formData.name,
-        email: formData.email,
-        password: formData.password,
+      await authService.register({
+        name,
+        email,
+        password,
       });
-      login(data.user, data.token);
-      navigate('/');
+
+      setSuccess(true);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -73,106 +69,139 @@ function ReaderRegister() {
         </Link>
 
         <div className="auth-heading">
-          <h1>Create Account</h1>
-          <p>Join NEWS.MEDIA and stay informed.</p>
+          <h1>Reader Registration</h1>
+          <p>Create an account and stay informed with NEWS.MEDIA.</p>
         </div>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <label htmlFor="register-name">Full Name</label>
-          <div className="auth-input-wrapper">
-            <User size={19} />
-            <input
-              id="register-name"
-              type="text"
-              name="name"
-              placeholder="Enter your full name"
-              value={formData.name}
-              onChange={handleChange}
-              autoComplete="name"
-              required
-            />
-          </div>
-
-          <label htmlFor="register-email">Email Address</label>
-          <div className="auth-input-wrapper">
-            <Mail size={19} />
-            <input
-              id="register-email"
-              type="email"
-              name="email"
-              placeholder="Enter your email address"
-              value={formData.email}
-              onChange={handleChange}
-              autoComplete="email"
-              required
-            />
-          </div>
-
-          <label htmlFor="register-password">Password</label>
-          <div className="auth-input-wrapper">
-            <LockKeyhole size={19} />
-            <input
-              id="register-password"
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              placeholder="Create a password"
-              value={formData.password}
-              onChange={handleChange}
-              autoComplete="new-password"
-              minLength={8}
-              required
-            />
+        {success ? (
+          <div className="auth-success">
+            <CheckCircle size={36} />
+            <h2>Registration Successful!</h2>
+            <p>
+              Your reader account has been created successfully.
+              Please sign in to continue.
+            </p>
             <button
               type="button"
-              className="password-toggle"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="auth-submit"
+              onClick={() => navigate('/login')}
             >
-              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              Go to Login
             </button>
           </div>
+        ) : (
+          <form className="auth-form" onSubmit={handleSubmit}>
+            <label htmlFor="register-name">Full Name</label>
+            <div className="auth-input-wrapper">
+              <User size={19} />
+              <input
+                id="register-name"
+                type="text"
+                placeholder="Enter your full name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setError('');
+                }}
+                minLength={2}
+                maxLength={100}
+                autoComplete="name"
+                required
+              />
+            </div>
 
-          <label htmlFor="confirm-password">Confirm Password</label>
-          <div className="auth-input-wrapper">
-            <LockKeyhole size={19} />
-            <input
-              id="confirm-password"
-              type={showConfirmPassword ? 'text' : 'password'}
-              name="confirmPassword"
-              placeholder="Confirm your password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              autoComplete="new-password"
-              required
-            />
+            <label htmlFor="register-email">Email Address</label>
+            <div className="auth-input-wrapper">
+              <Mail size={19} />
+              <input
+                id="register-email"
+                type="email"
+                placeholder="Enter your email address"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError('');
+                }}
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <label htmlFor="register-password">Password</label>
+            <div className="auth-input-wrapper">
+              <LockKeyhole size={19} />
+              <input
+                id="register-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Create a password"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setError('');
+                }}
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+
+            <label htmlFor="confirm-password">Confirm Password</label>
+            <div className="auth-input-wrapper">
+              <LockKeyhole size={19} />
+              <input
+                id="confirm-password"
+                type={showConfirmPassword ? 'text' : 'password'}
+                placeholder="Confirm your password"
+                value={confirmPassword}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  setError('');
+                }}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                aria-label={
+                  showConfirmPassword ? 'Hide password' : 'Show password'
+                }
+              >
+                {showConfirmPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+
+            {error && <p className="auth-error" role="alert">{error}</p>}
+
             <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              aria-label={
-                showConfirmPassword ? 'Hide password' : 'Show password'
-              }
+              type="submit"
+              className="auth-submit"
+              disabled={submitting}
             >
-              {showConfirmPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              {submitting ? 'Creating Account...' : 'Create Account'}
             </button>
-          </div>
-
-          {error && <p className="auth-error">{error}</p>}
-
-          <button type="submit" className="auth-submit" disabled={submitting}>
-            {submitting ? 'Creating Account...' : 'Create Account'}
-          </button>
-        </form>
-
-        <p className="auth-switch">
-          Already have an account? <Link to="/login">Sign in</Link>
-        </p>
-
-        {user && (
-          <Link to="/" className="auth-back-home">
-            Back to Home
-          </Link>
+          </form>
         )}
+
+        {!success && (
+          <p className="auth-switch">
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        )}
+
+        <Link to="/" className="auth-back-home">
+          Back to Home
+        </Link>
       </div>
     </div>
   );
