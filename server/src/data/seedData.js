@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
 
+// Creates default admin and reader accounts for initial application data.
+// Passwords are hashed before being stored in the seed records.
 export function createSeedUsers() {
   const now = new Date().toISOString();
 
@@ -25,6 +27,8 @@ export function createSeedUsers() {
   ];
 }
 
+// Provides sample articles for initializing the application.
+// Includes published articles across different categories and one draft article.
 export function createSeedArticles() {
   return [
     {
@@ -196,7 +200,7 @@ export function createSeedArticles() {
     },
   ].map((article) => ({
     ...article,
+    // Assigns the seeded admin account as the author of every sample article.
     authorId: 'user-admin-1',
   }));
 }
-

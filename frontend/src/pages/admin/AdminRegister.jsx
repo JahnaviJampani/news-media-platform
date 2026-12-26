@@ -12,37 +12,45 @@ import {
 } from 'lucide-react';
 import authService from '../../services/authService';
 
+// Handle administrator registration and display the registration result.
 function AdminRegister() {
   const navigate = useNavigate();
 
+  // Track visibility for the password and invitation code fields.
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showInviteCode, setShowInviteCode] = useState(false);
 
+  // Store the registration form values.
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [inviteCode, setInviteCode] = useState('');
 
+  // Track validation errors, registration success, and submission status.
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Validate the form before sending the registration request.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
 
+    // Require at least 8 characters in the password.
     if (password.length < 8) {
       setError('Password must contain at least 8 characters.');
       return;
     }
 
+    // Check that both password fields match.
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
     }
 
+    // Require an administrator invitation code.
     if (!inviteCode.trim()) {
       setError('Please enter your admin invitation code.');
       return;
@@ -58,11 +66,13 @@ function AdminRegister() {
         inviteCode: inviteCode.trim(),
       });
 
+      // Clear the password and invitation code fields after registration.
       setInviteCode('');
       setPassword('');
       setConfirmPassword('');
       setSuccess(true);
     } catch (err) {
+      // Display the backend error or a default registration error message.
       setError(
         err.response?.data?.message ||
           'Unable to create administrator account. Please try again.'
@@ -75,11 +85,14 @@ function AdminRegister() {
   return (
     <div className="auth-page">
       <div className="auth-card">
+
+        {/* Platform branding and link to the home page */}
         <Link to="/" className="auth-brand">
           <Newspaper size={30} />
           <span>NEWS.MEDIA</span>
         </Link>
 
+        {/* Administrator registration heading and description */}
         <div className="auth-heading">
           <h1>Admin Registration</h1>
           <p>
@@ -88,11 +101,13 @@ function AdminRegister() {
           </p>
         </div>
 
+        {/* Identify the page as administrator registration */}
         <div className="admin-login-label">
           <ShieldCheck size={18} />
           <span>ADMINISTRATOR REGISTRATION</span>
         </div>
 
+        {/* Show a success message after registration, or display the form */}
         {success ? (
           <div className="auth-success">
             <ShieldCheck size={36} />
@@ -112,6 +127,8 @@ function AdminRegister() {
           </div>
         ) : (
           <form className="auth-form" onSubmit={handleSubmit}>
+
+            {/* Full name input */}
             <label htmlFor="admin-name">Full Name</label>
             <div className="auth-input-wrapper">
               <User size={19} />
@@ -131,6 +148,7 @@ function AdminRegister() {
               />
             </div>
 
+            {/* Administrator email input */}
             <label htmlFor="admin-register-email">Email Address</label>
             <div className="auth-input-wrapper">
               <Mail size={19} />
@@ -148,6 +166,7 @@ function AdminRegister() {
               />
             </div>
 
+            {/* Password input with a visibility toggle */}
             <label htmlFor="admin-register-password">Password</label>
             <div className="auth-input-wrapper">
               <LockKeyhole size={19} />
@@ -175,6 +194,7 @@ function AdminRegister() {
               </button>
             </div>
 
+            {/* Confirm password input with a separate visibility toggle */}
             <label htmlFor="admin-confirm-password">Confirm Password</label>
             <div className="auth-input-wrapper">
               <LockKeyhole size={19} />
@@ -208,6 +228,7 @@ function AdminRegister() {
               </button>
             </div>
 
+            {/* Administrator invitation code input with a visibility toggle */}
             <label htmlFor="admin-invite-code">
               Admin Invitation Code
             </label>
@@ -244,12 +265,14 @@ function AdminRegister() {
               </button>
             </div>
 
+            {/* Display registration errors when present */}
             {error && (
               <p className="auth-error" role="alert">
                 {error}
               </p>
             )}
 
+            {/* Disable submission while the registration request is pending */}
             <button
               type="submit"
               className="auth-submit"
@@ -260,6 +283,7 @@ function AdminRegister() {
           </form>
         )}
 
+        {/* Show the sign-in link while the registration form is visible */}
         {!success && (
           <p className="auth-switch">
             Already have an administrator account?{' '}
@@ -267,6 +291,7 @@ function AdminRegister() {
           </p>
         )}
 
+        {/* Link to return to the home page */}
         <Link to="/" className="auth-back-home">
           Back to Home
         </Link>

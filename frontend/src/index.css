@@ -1,16 +1,20 @@
 
+/* Imports the Inter and Manrope font families from Google Fonts. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
+/* Applies consistent default spacing and box sizing across all elements. */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+/* Enables smooth scrolling when navigating to page sections. */
 html {
   scroll-behavior: smooth;
 }
 
+/* Defines the application's global typography, background, and text styling. */
 body {
   font-family: 'Inter', sans-serif;
   background-color: #F5F7FA;
@@ -19,6 +23,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Ensures form controls inherit the application's typography. */
 button,
 input,
 textarea,
@@ -26,15 +31,18 @@ select {
   font: inherit;
 }
 
+/* Displays a pointer cursor on interactive buttons. */
 button {
   cursor: pointer;
 }
 
+/* Removes default link styling while inheriting the surrounding text color. */
 a {
   color: inherit;
   text-decoration: none;
 }
 
+/* Keeps images responsive and removes inline spacing below them. */
 img {
   max-width: 100%;
   display: block;

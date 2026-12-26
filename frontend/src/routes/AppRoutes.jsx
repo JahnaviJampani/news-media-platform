@@ -1,3 +1,4 @@
+
 import { Routes, Route } from 'react-router-dom';
 
 import ReaderLayout from '../layouts/ReaderLayout';
@@ -25,19 +26,24 @@ import ProtectedRoute from '../components/common/ProtectedRoute';
 
 import NotFound from '../pages/errors/NotFound';
 
+// Defines application routes and controls access to reader and admin sections.
 function AppRoutes() {
   return (
     <Routes>
 
+      {/* Public authentication routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/register/reader" element={<ReaderRegister />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
+
+      {/* Admin authentication routes */}
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin/register" element={<AdminRegister />} />
 
+      {/* Protected reader routes using the common reader layout */}
       <Route element={<ProtectedRoute />}>
         <Route element={<ReaderLayout />}>
           <Route path="/" element={<Home />} />
@@ -47,6 +53,7 @@ function AppRoutes() {
         </Route>
       </Route>
 
+      {/* Admin-only routes protected by role-based access control */}
       <Route element={<ProtectedRoute allowedRole="admin" />}>
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
@@ -57,6 +64,7 @@ function AppRoutes() {
         </Route>
       </Route>
 
+      {/* Displays the not-found page for undefined routes */}
       <Route path="*" element={<NotFound />} />
 
     </Routes>

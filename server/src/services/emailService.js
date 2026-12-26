@@ -1,15 +1,20 @@
 import nodemailer from 'nodemailer';
 
+// Stores a custom email transporter for testing purposes.
 let testTransporter = null;
 
+// Sets a custom transporter so email functionality can be tested without
+// connecting to a real email service.
 export function setEmailTransporterForTest(transporter) {
   testTransporter = transporter;
 }
 
+// Clears the custom test transporter and restores normal email handling.
 export function resetEmailTransporter() {
   testTransporter = null;
 }
 
+// Checks whether the required SMTP environment variables are configured.
 export function isSmtpConfigured() {
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
@@ -19,20 +24,28 @@ export function isSmtpConfigured() {
   return Boolean((user && pass) || (host && pass) || (service && user && pass));
 }
 
+// Parses an email sender value into separate name and email properties.
+// Supports formats such as NEWS.MEDIA <email@example.com>.
 function parseFromHeader(rawFrom) {
   const trimmed = String(rawFrom || '').trim();
   const match = trimmed.match(/^(.*)<([^>]+)>$/);
+
   if (match) {
     return {
       name: match[1].trim().replace(/^"|"$/g, '') || 'NEWS.MEDIA',
       email: match[2].trim(),
     };
   }
+
   return { name: 'NEWS.MEDIA', email: trimmed };
 }
 
+// Creates a Nodemailer SMTP transporter using environment configuration.
+// Supports custom SMTP settings and predefined email services.
 function createSmtpTransport() {
   const port = Number(process.env.SMTP_PORT) || 587;
+
+  // Determines whether the connection should use secure TLS.
   const secure =
     process.env.SMTP_SECURE !== undefined
       ? process.env.SMTP_SECURE === 'true'
@@ -49,6 +62,8 @@ function createSmtpTransport() {
     socketTimeout: 15000,
   };
 
+  // Use a predefined Nodemailer service when configured;
+  // otherwise, connect using the specified SMTP host and port.
   if (process.env.SMTP_SERVICE?.trim()) {
     transportConfig.service = process.env.SMTP_SERVICE.trim();
   } else {
@@ -60,6 +75,7 @@ function createSmtpTransport() {
   return nodemailer.createTransport(transportConfig);
 }
 
+// Sends an email through a configured custom HTTPS webhook.
 async function sendViaWebhook({ to, name, subject, html, text }) {
   const response = await fetch(process.env.MAIL_WEBHOOK_URL.trim(), {
     method: 'POST',
@@ -67,6 +83,7 @@ async function sendViaWebhook({ to, name, subject, html, text }) {
     body: JSON.stringify({ to, name: name || 'Reader', subject, html, text }),
   });
 
+  // Throw an error if the webhook does not accept the email request.
   if (!response.ok) {
     const bodyText = await response.text();
     throw new Error(`Mail webhook error (${response.status}): ${bodyText}`);
@@ -75,8 +92,10 @@ async function sendViaWebhook({ to, name, subject, html, text }) {
   return { mode: 'webhook-https', messageId: 'sent' };
 }
 
+// Sends an email using the Brevo transactional email API.
 async function sendViaBrevo({ fromAddress, to, name, subject, html, text }) {
   const sender = parseFromHeader(fromAddress);
+
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
@@ -92,15 +111,18 @@ async function sendViaBrevo({ fromAddress, to, name, subject, html, text }) {
     }),
   });
 
+  // Handle unsuccessful API responses.
   if (!response.ok) {
     const bodyText = await response.text();
     throw new Error(`Brevo API error (${response.status}): ${bodyText}`);
   }
 
+  // Extract the message ID returned by Brevo.
   const data = await response.json().catch(() => ({}));
   return { mode: 'brevo-https', messageId: data.messageId || 'sent' };
 }
 
+// Sends an email using the Resend email delivery API.
 async function sendViaResend({ fromAddress, to, subject, html, text }) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -117,18 +139,24 @@ async function sendViaResend({ fromAddress, to, subject, html, text }) {
     }),
   });
 
+  // Handle unsuccessful API responses.
   if (!response.ok) {
     const bodyText = await response.text();
     throw new Error(`Resend API error (${response.status}): ${bodyText}`);
   }
 
+  // Extract the message ID returned by Resend.
   const data = await response.json().catch(() => ({}));
   return { mode: 'resend-https', messageId: data.id || 'sent' };
 }
 
+// Generates the password-reset email subject and content.
+// Provides both plain-text and HTML versions for email compatibility.
 function buildPasswordResetEmail({ name, resetUrl, expiresInMinutes }) {
   const recipientName = name || 'Reader';
   const subject = 'Reset your NEWS.MEDIA password';
+
+  // Plain-text version of the password-reset email.
   const text = [
     `Hello ${recipientName},`,
     '',
@@ -139,6 +167,7 @@ function buildPasswordResetEmail({ name, resetUrl, expiresInMinutes }) {
     'If you did not request this change, you can safely ignore this email.',
   ].join('\n');
 
+  // HTML version styled to match the NEWS.MEDIA application branding.
   const html = `
     <div style="font-family: Arial, Helvetica, sans-serif; background:#F5F7FA; padding:32px 16px; color:#202B38;">
       <div style="max-width:560px; margin:0 auto; background:#FFFFFF; border:1px solid #E1E6ED; border-radius:12px; overflow:hidden;">
@@ -176,24 +205,29 @@ function buildPasswordResetEmail({ name, resetUrl, expiresInMinutes }) {
   return { subject, text, html };
 }
 
+// Sends a password-reset email using the first available configured provider.
+// Provider priority: test transporter, webhook, Brevo, Resend, then SMTP.
 export async function sendPasswordResetEmail({
   to,
   name,
   resetUrl,
   expiresInMinutes = 15,
 }) {
+  // Determines the sender address using the configured email settings.
   const fromAddress =
     process.env.SMTP_FROM?.trim() ||
     (process.env.SMTP_USER?.trim()
       ? `NEWS.MEDIA <${process.env.SMTP_USER.trim()}>`
       : 'NEWS.MEDIA <no-reply@newsmedia.local>');
 
+  // Generate the email subject and both content formats.
   const { subject, text, html } = buildPasswordResetEmail({
     name,
     resetUrl,
     expiresInMinutes,
   });
 
+  // Use the custom transporter when running email tests.
   if (testTransporter) {
     const info = await testTransporter.sendMail({
       from: fromAddress,
@@ -202,30 +236,38 @@ export async function sendPasswordResetEmail({
       text,
       html,
     });
+
     return { mode: 'test', messageId: info?.messageId || 'test-message' };
   }
 
+  // Use the configured webhook if available.
   if (process.env.MAIL_WEBHOOK_URL?.trim()) {
     return sendViaWebhook({ to, name, subject, html, text });
   }
 
+  // Use Brevo when its API key is configured.
   if (process.env.BREVO_API_KEY?.trim()) {
     return sendViaBrevo({ fromAddress, to, name, subject, html, text });
   }
 
+  // Use Resend when its API key is configured.
   if (process.env.RESEND_API_KEY?.trim()) {
     return sendViaResend({ fromAddress, to, subject, html, text });
   }
 
+  // If no email provider is configured, use a development-only fallback.
   if (!isSmtpConfigured()) {
+    // Prevent password-reset emails from silently falling back in production.
     if (process.env.NODE_ENV === 'production') {
       throw new Error('Email service is not configured on the server.');
     }
 
+    // Display the reset link in the development console instead of sending an email.
     console.info(`[DEV EMAIL FALLBACK] Password reset link for ${to}: ${resetUrl}`);
     return { mode: 'dev-fallback', devResetUrl: resetUrl };
   }
 
+  // Send the password-reset email through the configured SMTP server.
   const transporter = createSmtpTransport();
   const info = await transporter.sendMail({
     from: fromAddress,

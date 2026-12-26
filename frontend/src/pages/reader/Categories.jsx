@@ -17,6 +17,7 @@ import NewsFeed from '../../components/reader/NewsFeed';
 import Loader from '../../components/common/Loader';
 import articleService from '../../services/articleService';
 
+// Define the available news categories with their descriptions and visual styles.
 const categories = [
   {
     name: 'World',
@@ -91,13 +92,17 @@ const categories = [
 ];
 
 function Categories() {
+  // Read the selected category from the URL query parameters.
   const [searchParams] = useSearchParams();
   const selectedCategory = searchParams.get('category');
 
+  // Manage category-specific articles and their loading state.
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  // Fetch articles whenever the selected category changes.
   useEffect(() => {
+    // Skip fetching when no category has been selected.
     if (!selectedCategory) {
       return;
     }
@@ -107,31 +112,39 @@ function Categories() {
     const loadCategoryArticles = async () => {
       setLoading(true);
       try {
+        // Fetch live articles separately while retrieving existing category articles.
+        // Live-news errors are handled independently so they do not interrupt the main request.
         const livePromise = articleService
           .getLiveArticles({ category: selectedCategory })
           .catch(() => null);
 
+        // Retrieve the latest articles belonging to the selected category.
         const data = await articleService.getAllArticles({
           category: selectedCategory,
           limit: 20,
         });
+
         if (isMounted) {
           setArticles(data.articles || []);
           setLoading(false);
         }
 
+        // Check whether fetching live news added any new articles.
         const liveResult = await livePromise;
         if (isMounted && liveResult?.inserted > 0) {
+          // Refresh the article list when new live articles have been inserted.
           const updated = await articleService.getAllArticles({
             category: selectedCategory,
             limit: 20,
           });
+
           if (isMounted) {
             setArticles(updated.articles || []);
           }
         }
       } catch {
         if (isMounted) {
+          // Clear the article list if the category request fails.
           setArticles([]);
           setLoading(false);
         }
@@ -140,6 +153,7 @@ function Categories() {
 
     loadCategoryArticles();
 
+    // Prevent state updates if the component unmounts before requests complete.
     return () => {
       isMounted = false;
     };
@@ -147,9 +161,11 @@ function Categories() {
 
   return (
     <div className="categories-page">
+      {/* Display the shared category navigation bar. */}
       <CategoryBar />
 
       <div className="container">
+        {/* Introduce the available news categories to readers. */}
         <section className="categories-header">
           <span className="categories-eyebrow">EXPLORE NEWS</span>
           <h1>News Categories</h1>
@@ -159,12 +175,14 @@ function Categories() {
           </p>
         </section>
 
+        {/* Display articles for the category selected through the URL. */}
         {selectedCategory && (
           <>
             <div className="selected-category">
               Showing category: <strong>{selectedCategory}</strong>
             </div>
 
+            {/* Show a loader while fetching articles; otherwise display the news feed. */}
             {loading ? (
               <Loader message={`Loading ${selectedCategory} articles...`} />
             ) : (
@@ -176,15 +194,20 @@ function Categories() {
           </>
         )}
 
+        {/* Render clickable cards for all available news categories. */}
         <section className="categories-grid">
           {categories.map((category) => {
+            // Retrieve the icon component associated with the current category.
             const IconComponent = category.Icon;
+
             return (
               <Link
+                // Navigate to the selected category using its URL query parameter.
                 to={`/categories?category=${encodeURIComponent(category.name)}`}
                 className={`category-card ${
                   selectedCategory === category.name ? 'selected' : ''
                 }`}
+                // Pass category-specific colors to the card's CSS variables.
                 style={{
                   '--cat-accent': category.accent,
                   '--cat-bg': category.bg,
@@ -200,9 +223,11 @@ function Categories() {
                   </span>
                 </div>
 
+                {/* Display the category name and its description. */}
                 <h2>{category.name}</h2>
                 <p>{category.description}</p>
 
+                {/* Provide a visual link indicating that the category can be explored. */}
                 <span className="category-explore">
                   Explore category <ArrowRight size={14} />
                 </span>
